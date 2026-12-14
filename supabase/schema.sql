@@ -1,4 +1,4 @@
--- Ethics Review System (IRB / Research Ethics Committee) Schema
+-- Ethics Review System (UV ERC / IRB) Schema
 -- Run this script in your Supabase Project > SQL Editor
 
 -- Enable UUID generation
@@ -9,7 +9,7 @@ create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   full_name text not null,
   email text not null unique,
-  institution text default 'University Research Ethics Board',
+  institution text default 'University of the Visayas Ethics Review Committee',
   department text default 'General Research',
   role text not null default 'researcher' check (role in ('researcher', 'reviewer', 'chair', 'admin')),
   created_at timestamptz not null default now()
@@ -24,16 +24,26 @@ create table if not exists public.protocols (
   pi_name text not null,
   pi_email text not null,
   department text not null,
-  review_type text not null default 'expedited' check (review_type in ('exempt', 'expedited', 'full_board')),
+  review_type text not null default 'expedited' check (review_type in ('exempt', 'expedited', 'full_board', 'not_applicable')),
   risk_level text not null default 'minimal' check (risk_level in ('minimal', 'moderate', 'high')),
   status text not null default 'submitted' check (
     status in ('draft', 'submitted', 'under_review', 'revisions_required', 'approved', 'rejected')
   ),
-  abstract text not null,
-  study_population text not null,
-  informed_consent_summary text not null,
-  data_protection_plan text not null,
-  funding_source text default 'Unfunded / Institutional',
+  researcher_status text,
+  research_type text,
+  research_type_other text,
+  researchers jsonb default '[]'::jsonb,
+  adviser jsonb,
+  research_duration text,
+  duration_explanation text,
+  declaration_signed_name text,
+  declaration_signature_image text,
+  declaration_signed_at timestamptz,
+  abstract text default '',
+  study_population text default '',
+  informed_consent_summary text default '',
+  data_protection_plan text default '',
+  funding_source text default 'Unfunded / Not Applicable',
   start_date date,
   end_date date,
   created_at timestamptz not null default now(),

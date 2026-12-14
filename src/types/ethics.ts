@@ -1,6 +1,6 @@
 export type UserRole = "researcher" | "reviewer" | "chair" | "admin";
 
-export type ReviewType = "exempt" | "expedited" | "full_board";
+export type ReviewType = "exempt" | "expedited" | "full_board" | "not_applicable";
 
 export type RiskLevel = "minimal" | "moderate" | "high";
 
@@ -17,6 +17,36 @@ export type ReviewRecommendation =
   | "minor_revisions"
   | "major_revisions"
   | "reject";
+
+export type ResearcherStatus =
+  | "Undergraduate Research"
+  | "Master’s Research"
+  | "Doctoral Research"
+  | "Faculty/Staff Research";
+
+export type ResearchDuration =
+  | "3 - 6 months"
+  | "6 - 12 months"
+  | "More than 1 year";
+
+export interface ResearcherEntry {
+  last_name: string;
+  first_name: string;
+  middle_name: string;
+  college_office: string;
+  address: string;
+  mobile_number: string;
+  email: string;
+}
+
+export interface AdviserInfo {
+  last_name: string;
+  first_name: string;
+  middle_name: string;
+  address: string;
+  email: string;
+  mobile_number?: string;
+}
 
 export interface Profile {
   id: string;
@@ -39,6 +69,16 @@ export interface Protocol {
   review_type: ReviewType;
   risk_level: RiskLevel;
   status: ProtocolStatus;
+  researcher_status?: ResearcherStatus;
+  research_type?: string;
+  research_type_other?: string | null;
+  researchers?: ResearcherEntry[];
+  adviser?: AdviserInfo | null;
+  research_duration?: ResearchDuration;
+  duration_explanation?: string | null;
+  declaration_signed_name?: string | null;
+  declaration_signature_image?: string | null;
+  declaration_signed_at?: string | null;
   abstract: string;
   study_population: string;
   informed_consent_summary: string;

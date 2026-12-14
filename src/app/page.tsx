@@ -1,342 +1,329 @@
-"use client";
-
-import React, { useMemo, useState } from "react";
+import React from "react";
 import Link from "next/link";
-import { Search, ArrowRight } from "lucide-react";
-import { useEthics } from "@/components/EthicsProvider";
-import { StatusBadge } from "@/components/StatusBadge";
 import {
-  REVIEW_TYPE_LABELS,
-  RISK_LEVEL_CONFIG,
-  ROLE_LABELS,
-  STATUS_CONFIG,
-} from "@/lib/constants";
-import { ProtocolStatus, ReviewType } from "@/types/ethics";
+  ArrowRight,
+  CheckCircle2,
+  ClipboardCheck,
+  FileCheck2,
+  ShieldCheck,
+  UserCheck,
+  Users,
+} from "lucide-react";
+import { EthicsTimelineIllustration } from "@/components/EthicsTimelineIllustration";
 
-export default function DashboardPage() {
-  const { isConfigured, loading, protocols, reviews, userProfile } =
-    useEthics();
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<ProtocolStatus | "all">(
-    "all"
-  );
-  const [typeFilter, setTypeFilter] = useState<ReviewType | "all">("all");
+const COMMITTEE_MEMBERS = {
+  chair: {
+    role: "IRB Chairperson",
+    name: "To Be Assigned",
+    affiliation: "University of the Visayas",
+  },
+  officers: [
+    {
+      role: "Vice Chairperson",
+      name: "To Be Assigned",
+      affiliation: "Research & Graduate Studies",
+    },
+    {
+      role: "IRB Secretary / Secretariat",
+      name: "To Be Assigned",
+      affiliation: "UV Research Ethics Office",
+    },
+  ],
+  members: [
+    {
+      role: "Medical / Health Sciences Member",
+      name: "To Be Assigned",
+      affiliation: "College of Nursing & Allied Health",
+    },
+    {
+      role: "Social & Behavioral Sciences Member",
+      name: "To Be Assigned",
+      affiliation: "College of Arts & Sciences",
+    },
+    {
+      role: "Bioethics & Legal Representative",
+      name: "To Be Assigned",
+      affiliation: "Institutional Compliance",
+    },
+    {
+      role: "Non-Scientific / Community Representative",
+      name: "To Be Assigned",
+      affiliation: "External Community Sector",
+    },
+  ],
+};
 
-  const stats = useMemo(() => {
-    return {
-      total: protocols.length,
-      underReview: protocols.filter(
-        (p) => p.status === "submitted" || p.status === "under_review"
-      ).length,
-      revisions: protocols.filter((p) => p.status === "revisions_required")
-        .length,
-      approved: protocols.filter((p) => p.status === "approved").length,
-      reviewsCount: reviews.length,
-    };
-  }, [protocols, reviews]);
-
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return protocols.filter((p) => {
-      const matchesSearch =
-        !q ||
-        p.title.toLowerCase().includes(q) ||
-        p.protocol_code.toLowerCase().includes(q) ||
-        p.pi_name.toLowerCase().includes(q) ||
-        p.department.toLowerCase().includes(q);
-      const matchesStatus = statusFilter === "all" || p.status === statusFilter;
-      const matchesType = typeFilter === "all" || p.review_type === typeFilter;
-      return matchesSearch && matchesStatus && matchesType;
-    });
-  }, [protocols, search, statusFilter, typeFilter]);
-
-  const firstProtocolId = protocols[0]?.id ?? "proto-1";
-
+export default function CommitteeLandingPage() {
   return (
-    <div className="min-h-screen bg-[#f4f7fb]">
-      {/* Top White Hero Header + Live Summary Card */}
-      <section className="border-b border-slate-200/80 bg-white px-6 py-8 sm:px-10 lg:py-10">
-        <div className="mx-auto flex max-w-6xl flex-col justify-between gap-8 lg:flex-row lg:items-center">
-          <div className="max-w-xl">
-            <p className="text-xs font-bold tracking-wide text-[#f97316]">
-              {userProfile ? ROLE_LABELS[userProfile.role] : "IRB"} Dashboard
-            </p>
-            <h1 className="mt-1.5 text-3xl font-extrabold tracking-tight text-[#052256] sm:text-4xl">
-              Ethics Review Overview
-            </h1>
-            <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
-              Manage research protocols, committee reviews, ethical compliance,
-              and IRB approvals from one secure workspace.
-            </p>
+    <div className="min-h-screen bg-[#f6f8f7]">
+      {/* Clean Top Bar (No Sidebar) */}
+      <header className="border-b border-slate-200/80 bg-white">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4 sm:px-10">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#111827] text-white">
+              <ShieldCheck className="h-5 w-5 text-[#15803d]" />
+            </div>
+            <span className="text-sm font-bold text-[#111827]">
+              UV Institutional Review Board
+            </span>
+          </div>
+          <div className="flex items-center gap-3">
+            <Link
+              href="/login"
+              className="rounded-lg bg-[#111827] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1f2937]"
+            >
+              Portal Login
+            </Link>
+          </div>
+        </div>
+      </header>
 
-            {!isConfigured && (
-              <div className="mt-4 inline-flex flex-wrap items-center gap-2 rounded-lg border border-orange-200 bg-orange-50 px-3 py-1.5 text-xs text-orange-900">
-                <span className="font-semibold">Demo Mode Active</span>
-                <span className="text-orange-700">·</span>
-                <Link
-                  href="/setup"
-                  className="font-semibold text-[#ea580c] underline hover:text-[#c2410c]"
-                >
-                  Connect Supabase &amp; Deploy to Vercel
-                </Link>
-              </div>
-            )}
+      {/* Hero Section */}
+      <section className="border-b border-slate-200/80 bg-white px-6 py-12 sm:px-10 lg:py-16">
+        <div className="mx-auto max-w-6xl">
+          <div className="inline-flex items-center gap-2 rounded-full border border-green-200 bg-green-50 px-3 py-1 text-xs font-bold text-[#166534]">
+            <ShieldCheck className="h-3.5 w-3.5" />
+            University of the Visayas Institutional Review Board (UV IRB)
           </div>
 
-          {/* Floating Live Summary Card */}
-          <div className="w-full max-w-sm rounded-2xl border border-slate-200/80 bg-white p-5 shadow-lg shadow-slate-200/60">
-            <p className="text-xs font-bold text-[#f97316]">Live Summary</p>
-            <div className="mt-3 grid grid-cols-2 gap-3">
-              <div className="rounded-xl border border-slate-100 bg-slate-50/60 p-3.5">
-                <p className="text-2xl font-extrabold text-[#052256]">
-                  {stats.total}
-                </p>
-                <p className="mt-0.5 text-xs text-slate-500">Protocols</p>
-              </div>
-              <div className="rounded-xl border border-slate-100 bg-slate-50/60 p-3.5">
-                <p className="text-2xl font-extrabold text-[#052256]">
-                  {stats.underReview}
-                </p>
-                <p className="mt-0.5 text-xs text-slate-500">Active Review</p>
-              </div>
-              <div className="rounded-xl border border-slate-100 bg-slate-50/60 p-3.5">
-                <p className="text-2xl font-extrabold text-[#052256]">
-                  {stats.revisions}
-                </p>
-                <p className="mt-0.5 text-xs text-slate-500">Revisions Req.</p>
-              </div>
-              <div className="rounded-xl border border-slate-100 bg-slate-50/60 p-3.5">
-                <p className="text-2xl font-extrabold text-[#052256]">
-                  {stats.approved}
-                </p>
-                <p className="mt-0.5 text-xs text-slate-500">Approved</p>
-              </div>
-              <div className="rounded-xl border border-slate-100 bg-slate-50/60 p-3.5">
-                <p className="text-2xl font-extrabold text-[#052256]">
-                  {stats.reviewsCount}
-                </p>
-                <p className="mt-0.5 text-xs text-slate-500">Reviews Filed</p>
-              </div>
-            </div>
+          <h1 className="mt-4 max-w-3xl text-3xl font-extrabold tracking-tight text-[#111827] sm:text-5xl">
+            Safeguarding Ethical Integrity in Research
+          </h1>
+
+          <p className="mt-4 max-w-2xl text-base leading-relaxed text-slate-600">
+            The Institutional Review Board (IRB) is an independent institutional
+            body responsible for reviewing, approving, and monitoring research
+            protocols to ensure rights, safety, dignity, and well-being are
+            protected at every stage.
+          </p>
+
+          <div className="mt-8 flex flex-wrap items-center gap-4">
+            <Link
+              href="/submit"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#15803d] px-6 py-3.5 text-sm font-bold text-white shadow-md shadow-green-700/25 transition hover:bg-[#166534]"
+            >
+              Click here to submit your research for us to Review
+              <ArrowRight className="h-4 w-4" />
+            </Link>
           </div>
         </div>
       </section>
 
-      {/* Main Soft-Blue Workspace */}
-      <div className="mx-auto max-w-6xl space-y-8 px-6 py-8 sm:px-10">
-        {/* 2x2 Quick Action Cards Grid (matching screenshot) */}
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-          <div className="flex flex-col justify-between rounded-2xl border border-slate-200/70 bg-white p-6 shadow-sm">
-            <div>
-              <p className="text-xs font-bold text-[#f97316]">Protocols</p>
-              <h2 className="mt-1.5 text-lg font-bold text-[#052256]">
-                Protocol Records
-              </h2>
-              <p className="mt-1.5 text-sm text-slate-600">
-                Browse submitted human-subjects studies, risk levels, and
-                current IRB statuses.
-              </p>
+      {/* One-Page Overview Sections */}
+      <div className="mx-auto max-w-6xl space-y-12 px-6 py-10 sm:px-10">
+        {/* Core Mandate */}
+        <section className="grid grid-cols-1 gap-5 md:grid-cols-3">
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-green-50 text-[#15803d]">
+              <Users className="h-5 w-5" />
             </div>
-            <div className="mt-5">
-              <a
-                href="#protocols-table"
-                className="inline-flex items-center rounded-lg bg-[#f97316] px-4 py-2.5 text-xs font-semibold text-white shadow-sm shadow-orange-500/20 transition hover:bg-[#ea580c]"
-              >
-                Open Protocols
-              </a>
-            </div>
+            <h2 className="mt-4 text-base font-bold text-[#111827]">
+              Participant Protection
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600">
+              Evaluates informed consent processes, privacy safeguards, and
+              equitable recruitment—especially for vulnerable populations.
+            </p>
           </div>
 
-          <div className="flex flex-col justify-between rounded-2xl border border-slate-200/70 bg-white p-6 shadow-sm">
-            <div>
-              <p className="text-xs font-bold text-[#f97316]">Submissions</p>
-              <h2 className="mt-1.5 text-lg font-bold text-[#052256]">
-                Submit New Protocol
-              </h2>
-              <p className="mt-1.5 text-sm text-slate-600">
-                Create a new ethics application with consent, population, and
-                data privacy plans.
-              </p>
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-green-50 text-[#15803d]">
+              <ClipboardCheck className="h-5 w-5" />
             </div>
-            <div className="mt-5">
-              <Link
-                href="/submit"
-                className="inline-flex items-center rounded-lg bg-[#f97316] px-4 py-2.5 text-xs font-semibold text-white shadow-sm shadow-orange-500/20 transition hover:bg-[#ea580c]"
-              >
-                New Protocol Submission
-              </Link>
-            </div>
+            <h2 className="mt-4 text-base font-bold text-[#111827]">
+              Independent Review
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600">
+              Multidisciplinary reviewers assess risk-to-benefit ratios and
+              methodological soundness before data collection begins.
+            </p>
           </div>
 
-          <div className="flex flex-col justify-between rounded-2xl border border-slate-200/70 bg-white p-6 shadow-sm">
-            <div>
-              <p className="text-xs font-bold text-[#f97316]">Committee</p>
-              <h2 className="mt-1.5 text-lg font-bold text-[#052256]">
-                Ethical Reviews &amp; Decisions
-              </h2>
-              <p className="mt-1.5 text-sm text-slate-600">
-                Evaluate risk-benefit ratios, submit reviewer feedback, and
-                record board determinations.
-              </p>
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-green-50 text-[#15803d]">
+              <FileCheck2 className="h-5 w-5" />
             </div>
-            <div className="mt-5">
-              <Link
-                href={`/protocols/${firstProtocolId}`}
-                className="inline-flex items-center rounded-lg bg-[#f97316] px-4 py-2.5 text-xs font-semibold text-white shadow-sm shadow-orange-500/20 transition hover:bg-[#ea580c]"
-              >
-                Open Review Workspace
-              </Link>
-            </div>
+            <h2 className="mt-4 text-base font-bold text-[#111827]">
+              Continuing Oversight
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600">
+              Monitors annual continuing reviews, protocol amendments, adverse
+              events, and final study completion reports.
+            </p>
+          </div>
+        </section>
+
+        {/* Institutional Review Board Organization Structure */}
+        <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm sm:p-8">
+          <div className="text-center">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#15803d]">
+              Governance &amp; Membership
+            </p>
+            <h2 className="mt-1 text-2xl font-extrabold text-[#111827]">
+              Institutional Review Board Organization Structure
+            </h2>
+            <p className="mx-auto mt-2 max-w-2xl text-sm text-slate-600">
+              Multidisciplinary board structure overseeing protocol review,
+              scientific merit, bioethics, and community representation.
+            </p>
           </div>
 
-          <div className="flex flex-col justify-between rounded-2xl border border-slate-200/70 bg-white p-6 shadow-sm">
-            <div>
-              <p className="text-xs font-bold text-[#f97316]">Infrastructure</p>
-              <h2 className="mt-1.5 text-lg font-bold text-[#052256]">
-                Supabase &amp; Vercel Setup
-              </h2>
-              <p className="mt-1.5 text-sm text-slate-600">
-                Configure PostgreSQL Row-Level Security on Supabase and deploy
-                to Vercel production.
-              </p>
-            </div>
-            <div className="mt-5">
-              <Link
-                href="/setup"
-                className="inline-flex items-center rounded-lg bg-[#f97316] px-4 py-2.5 text-xs font-semibold text-white shadow-sm shadow-orange-500/20 transition hover:bg-[#ea580c]"
-              >
-                View Setup Guide
-              </Link>
-            </div>
-          </div>
-        </div>
-
-        {/* Protocols Listing Table */}
-        <section id="protocols-table" className="space-y-4">
-          <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/70 bg-white p-4 shadow-sm sm:flex-row sm:items-center">
-            <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search by code, title, PI, or department..."
-                className="w-full rounded-lg border border-slate-200 py-2 pl-9 pr-3 text-sm focus:border-[#052256] focus:outline-none"
-              />
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              <select
-                value={statusFilter}
-                onChange={(e) =>
-                  setStatusFilter(e.target.value as ProtocolStatus | "all")
-                }
-                className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-[#052256] focus:outline-none"
-              >
-                <option value="all">All Statuses</option>
-                <option value="submitted">Submitted</option>
-                <option value="under_review">Under Review</option>
-                <option value="revisions_required">Revisions Required</option>
-                <option value="approved">Approved</option>
-                <option value="rejected">Rejected</option>
-              </select>
-
-              <select
-                value={typeFilter}
-                onChange={(e) =>
-                  setTypeFilter(e.target.value as ReviewType | "all")
-                }
-                className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-[#052256] focus:outline-none"
-              >
-                <option value="all">All Review Types</option>
-                <option value="exempt">Exempt</option>
-                <option value="expedited">Expedited</option>
-                <option value="full_board">Full Board</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-sm">
-            {loading ? (
-              <div className="p-12 text-center text-sm text-slate-500">
-                Loading protocols...
+          <div className="mt-8 flex flex-col items-center">
+            {/* Tier 1: Chairperson */}
+            <div className="w-full max-w-xs rounded-xl border-2 border-[#15803d] bg-[#111827] p-4 text-center text-white shadow-md">
+              <div className="mx-auto mb-2 flex h-8 w-8 items-center justify-center rounded-full bg-[#15803d] text-white">
+                <UserCheck className="h-4 w-4" />
               </div>
-            ) : filtered.length === 0 ? (
-              <div className="p-12 text-center">
-                <p className="text-sm font-medium text-slate-700">
-                  No protocols match your current filters.
-                </p>
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-                  <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                    <tr>
-                      <th className="px-5 py-3.5">Protocol</th>
-                      <th className="px-5 py-3.5">Principal Investigator</th>
-                      <th className="px-5 py-3.5">Review Type</th>
-                      <th className="px-5 py-3.5">Risk</th>
-                      <th className="px-5 py-3.5">Status</th>
-                      <th className="px-5 py-3.5 text-right">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {filtered.map((protocol) => {
-                      const statusCfg = STATUS_CONFIG[protocol.status];
-                      const riskCfg = RISK_LEVEL_CONFIG[protocol.risk_level];
-                      return (
-                        <tr
-                          key={protocol.id}
-                          className="transition hover:bg-slate-50/75"
-                        >
-                          <td className="px-5 py-4">
-                            <div className="font-mono text-xs font-bold text-[#052256]">
-                              {protocol.protocol_code}
-                            </div>
-                            <div className="mt-0.5 max-w-md font-medium text-slate-900">
-                              {protocol.title}
-                            </div>
-                          </td>
-                          <td className="px-5 py-4">
-                            <div className="font-medium text-slate-800">
-                              {protocol.pi_name}
-                            </div>
-                            <div className="text-xs text-slate-500">
-                              {protocol.department}
-                            </div>
-                          </td>
-                          <td className="px-5 py-4 text-slate-700">
-                            {REVIEW_TYPE_LABELS[protocol.review_type]}
-                          </td>
-                          <td className="px-5 py-4">
-                            <StatusBadge
-                              label={riskCfg.label}
-                              className={riskCfg.className}
-                            />
-                          </td>
-                          <td className="px-5 py-4">
-                            <StatusBadge
-                              label={statusCfg.label}
-                              className={statusCfg.className}
-                            />
-                          </td>
-                          <td className="px-5 py-4 text-right">
-                            <Link
-                              href={`/protocols/${protocol.id}`}
-                              className="inline-flex items-center gap-1 rounded-lg bg-[#f97316] px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#ea580c]"
-                            >
-                              Open
-                              <ArrowRight className="h-3.5 w-3.5" />
-                            </Link>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
+              <p className="text-[11px] font-bold uppercase tracking-wider text-green-400">
+                {COMMITTEE_MEMBERS.chair.role}
+              </p>
+              <p className="mt-1 text-sm font-bold">
+                {COMMITTEE_MEMBERS.chair.name}
+              </p>
+              <p className="text-xs text-slate-300">
+                {COMMITTEE_MEMBERS.chair.affiliation}
+              </p>
+            </div>
+
+            {/* Vertical Connector */}
+            <div className="h-6 w-0.5 bg-slate-300" />
+
+            {/* Tier 2: Vice Chair & Secretary */}
+            <div className="grid w-full max-w-2xl grid-cols-1 gap-4 sm:grid-cols-2">
+              {COMMITTEE_MEMBERS.officers.map((officer) => (
+                <div
+                  key={officer.role}
+                  className="rounded-xl border border-slate-300 bg-slate-50 p-4 text-center shadow-sm"
+                >
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#15803d]">
+                    {officer.role}
+                  </p>
+                  <p className="mt-1 text-sm font-bold text-[#111827]">
+                    {officer.name}
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    {officer.affiliation}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            {/* Vertical Connector */}
+            <div className="h-6 w-0.5 bg-slate-300" />
+
+            {/* Tier 3: Committee Members */}
+            <div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {COMMITTEE_MEMBERS.members.map((member) => (
+                <div
+                  key={member.role}
+                  className="rounded-xl border border-slate-200 bg-white p-4 text-center shadow-sm"
+                >
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#15803d]">
+                    {member.role}
+                  </p>
+                  <p className="mt-1.5 text-sm font-bold text-[#111827]">
+                    {member.name}
+                  </p>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    {member.affiliation}
+                  </p>
+                </div>
+              ))}
+            </div>
           </div>
+        </section>
+
+        {/* Ethics Review Timeline Illustration */}
+        <section>
+          <EthicsTimelineIllustration />
+        </section>
+
+        {/* Review Categories & Investigator Commitments */}
+        <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#15803d]">
+              Review Pathways
+            </p>
+            <h2 className="mt-1 text-xl font-bold text-[#111827]">
+              Levels of Initial Review
+            </h2>
+            <ul className="mt-4 space-y-3 text-sm text-slate-600">
+              <li className="rounded-xl bg-slate-50 p-3.5">
+                <strong className="text-[#111827]">Exempted Review:</strong>{" "}
+                Minimal-risk studies such as anonymous educational surveys or
+                publicly available non-identifiable data.
+              </li>
+              <li className="rounded-xl bg-slate-50 p-3.5">
+                <strong className="text-[#111827]">Expedited Review:</strong>{" "}
+                Research involving no more than minimal risk evaluated by the
+                Chair or designated committee reviewers.
+              </li>
+              <li className="rounded-xl bg-slate-50 p-3.5">
+                <strong className="text-[#111827]">Full Board Review:</strong>{" "}
+                Studies involving greater than minimal risk, clinical trials, or
+                vulnerable participant groups convened by the full committee.
+              </li>
+            </ul>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#15803d]">
+              Compliance Standards
+            </p>
+            <h2 className="mt-1 text-xl font-bold text-[#111827]">
+              Principal Investigator Responsibilities
+            </h2>
+            <ul className="mt-4 space-y-3 text-sm text-slate-600">
+              <li className="flex items-start gap-2.5">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                <span>
+                  Submit the <strong>Continuing Review Approval Form</strong>{" "}
+                  annually to the UV IRB for ongoing studies.
+                </span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                <span>
+                  Obtain prior IRB approval before initiating any protocol
+                  amendments, except to eliminate immediate participant hazards.
+                </span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                <span>
+                  Report all adverse or unforeseen problems promptly to the
+                  committee.
+                </span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                <span>
+                  Notify the UV IRB when the study is completed, fails to
+                  start, or is abandoned.
+                </span>
+              </li>
+            </ul>
+          </div>
+        </section>
+
+        {/* Bottom Action Callout */}
+        <section className="flex flex-col items-start justify-between gap-5 rounded-2xl bg-[#111827] p-7 text-white shadow-lg sm:flex-row sm:items-center sm:p-8">
+          <div className="max-w-xl">
+            <h2 className="text-xl font-bold">
+              Ready to submit your research protocol?
+            </h2>
+            <p className="mt-1.5 text-sm text-slate-200">
+              Complete the initial research detail form with your team, adviser,
+              and Principal Investigator declaration.
+            </p>
+          </div>
+          <Link
+            href="/submit"
+            className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#15803d] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#166534]"
+          >
+            Click here to submit your research for us to Review
+            <ArrowRight className="h-4 w-4" />
+          </Link>
         </section>
       </div>
     </div>

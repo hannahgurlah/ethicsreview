@@ -16,11 +16,15 @@ import {
   INITIAL_DEMO_REVIEWS,
 } from "@/lib/demo-data";
 import {
+  AdviserInfo,
   AuditLog,
   EthicsReview,
   Profile,
   Protocol,
   ProtocolStatus,
+  ResearchDuration,
+  ResearcherEntry,
+  ResearcherStatus,
   ReviewRecommendation,
   ReviewType,
   RiskLevel,
@@ -34,13 +38,23 @@ export interface NewProtocolInput {
   department: string;
   review_type: ReviewType;
   risk_level: RiskLevel;
+  researcher_status: ResearcherStatus;
+  research_type: string;
+  research_type_other?: string;
+  researchers: ResearcherEntry[];
+  adviser: AdviserInfo;
+  research_duration: ResearchDuration;
+  duration_explanation?: string;
+  declaration_signed_name?: string;
+  declaration_signature_image?: string;
+  declaration_signed_at: string;
   abstract: string;
   study_population: string;
   informed_consent_summary: string;
   data_protection_plan: string;
   funding_source: string;
   start_date: string;
-  end_date: string;
+  end_date?: string;
 }
 
 export interface NewReviewInput {
@@ -62,7 +76,9 @@ interface EthicsContextValue {
   reviews: EthicsReview[];
   auditLogs: AuditLog[];
   refreshData: () => Promise<void>;
-  submitProtocol: (input: NewProtocolInput) => Promise<{ id: string; error?: string }>;
+  submitProtocol: (
+    input: NewProtocolInput
+  ) => Promise<{ id: string; error?: string }>;
   submitReview: (input: NewReviewInput) => Promise<{ error?: string }>;
   updateProtocolStatus: (
     protocolId: string,
@@ -78,31 +94,31 @@ const DEMO_PROFILES: Record<UserRole, Profile> = {
   researcher: {
     id: "demo-user-1",
     full_name: "Dr. Elena Santos",
-    email: "e.santos@university.edu",
-    department: "Public Health & Epidemiology",
+    email: "e.santos@uv.edu.ph",
+    department: "College of Nursing",
     role: "researcher",
     created_at: "2026-01-01T00:00:00Z",
   },
   reviewer: {
     id: "demo-reviewer-1",
     full_name: "Dr. Clarissa Mendoza",
-    email: "c.mendoza@university.edu",
-    department: "Bioethics Committee",
+    email: "c.mendoza@uv.edu.ph",
+    department: "UV Institutional Review Board",
     role: "reviewer",
     created_at: "2026-01-01T00:00:00Z",
   },
   chair: {
     id: "demo-chair-1",
     full_name: "Dr. Ramon Villanueva",
-    email: "r.villanueva@university.edu",
-    department: "IRB Chair Office",
+    email: "r.villanueva@uv.edu.ph",
+    department: "UV IRB Chair Office",
     role: "chair",
     created_at: "2026-01-01T00:00:00Z",
   },
   admin: {
     id: "demo-admin-1",
-    full_name: "IRB System Admin",
-    email: "irb-admin@university.edu",
+    full_name: "UV IRB Admin",
+    email: "erc-admin@uv.edu.ph",
     department: "Research Ethics Office",
     role: "admin",
     created_at: "2026-01-01T00:00:00Z",
@@ -207,7 +223,7 @@ export function EthicsProvider({ children }: { children: React.ReactNode }) {
         actor_id: userProfile?.id ?? null,
         actor_name: userProfile?.full_name ?? input.pi_name,
         action: "Protocol Submitted",
-        details: `Submitted for ${input.review_type.replace("_", " ")} review (${code}).`,
+        details: `Submitted for ${input.review_type.replace("_", " ")} review (${code}). Declaration signed.`,
         created_at: now,
       };
       setProtocols((prev) => [newProtocol, ...prev]);
@@ -246,7 +262,7 @@ export function EthicsProvider({ children }: { children: React.ReactNode }) {
       actor_id: user.id,
       actor_name: userProfile?.full_name ?? input.pi_name,
       action: "Protocol Submitted",
-      details: `Submitted for ${input.review_type.replace("_", " ")} review (${code}).`,
+      details: `Submitted for ${input.review_type.replace("_", " ")} review (${code}). Declaration signed.`,
     });
 
     await refreshData();

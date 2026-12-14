@@ -1,5 +1,7 @@
 import {
   ProtocolStatus,
+  ResearchDuration,
+  ResearcherStatus,
   ReviewRecommendation,
   ReviewType,
   RiskLevel,
@@ -37,10 +39,48 @@ export const STATUS_CONFIG: Record<
 };
 
 export const REVIEW_TYPE_LABELS: Record<ReviewType, string> = {
-  exempt: "Exempt",
   expedited: "Expedited",
+  exempt: "Exempted",
   full_board: "Full Board",
+  not_applicable: "Not Applicable",
 };
+
+export const RESEARCHER_STATUS_OPTIONS: ResearcherStatus[] = [
+  "Undergraduate Research",
+  "Master’s Research",
+  "Doctoral Research",
+  "Faculty/Staff Research",
+];
+
+export const RESEARCH_TYPE_OPTIONS: string[] = [
+  "Ethnography",
+  "Survey",
+  "Data Mining",
+  "Grounded Theory",
+  "Experimental / Clinical Trial",
+  "Qualitative-Descriptive",
+  "Quasi-Experimental",
+  "Others",
+];
+
+export const DURATION_OPTIONS: ResearchDuration[] = [
+  "3 - 6 months",
+  "6 - 12 months",
+  "More than 1 year",
+];
+
+export const DEFAULT_COLLEGE_OFFICES: string[] = [
+  "College of Nursing",
+  "College of Teacher Education",
+  "College of Arts and Sciences",
+  "College of Medicine",
+  "College of Computing Studies",
+  "Graduate School",
+  "Office of Research and Development",
+  "Public Health & Epidemiology",
+  "Health Informatics",
+  "Psychology",
+];
 
 export const RISK_LEVEL_CONFIG: Record<
   RiskLevel,

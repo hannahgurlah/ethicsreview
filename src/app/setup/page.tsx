@@ -6,7 +6,7 @@ export default function SetupGuidePage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6 px-6 py-8 sm:px-10">
       <Link
-        href="/"
+        href="/dashboard"
         className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900"
       >
         <ArrowLeft className="h-4 w-4" />

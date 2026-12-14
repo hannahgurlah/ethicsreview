@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Home,
   LayoutGrid,
   FileText,
   FilePlus2,
@@ -25,22 +26,38 @@ import { UserRole } from "@/types/ethics";
 export function Sidebar() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { isConfigured, userProfile, demoRole, setDemoRole, protocols, signOut } =
-    useEthics();
+  const {
+    isConfigured,
+    userProfile,
+    demoRole,
+    setDemoRole,
+    protocols,
+    signOut,
+  } = useEthics();
+
+  if (pathname === "/" || pathname === "/login" || pathname === "/submit") {
+    return null;
+  }
 
   const firstProtocolId = protocols[0]?.id ?? "proto-1";
 
   const mainNav = [
-    { href: "/", label: "Dashboard", icon: LayoutGrid, hasArrow: false },
+    { href: "/", label: "Ethics Committee", icon: Home, hasArrow: false },
     {
-      href: "/#protocols-table",
+      href: "/dashboard",
+      label: "Dashboard",
+      icon: LayoutGrid,
+      hasArrow: true,
+    },
+    {
+      href: "/dashboard#protocols-table",
       label: "Protocol Listing",
       icon: FileText,
       hasArrow: true,
     },
     {
       href: "/submit",
-      label: "Submit Protocol",
+      label: "Initial Research Form",
       icon: FilePlus2,
       hasArrow: true,
     },
@@ -59,12 +76,16 @@ export function Sidebar() {
   ];
 
   const sidebarContent = (
-    <div className="flex h-full flex-col justify-between bg-[#052256] text-white">
+    <div className="flex h-full flex-col justify-between bg-[#111827] text-white">
       <div>
         {/* Brand Header */}
-        <div className="flex items-center gap-3 px-5 py-6">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-[#052256] shadow-md">
-            <ShieldCheck className="h-6 w-6 text-[#f97316]" />
+        <Link
+          href="/"
+          onClick={() => setMobileOpen(false)}
+          className="flex items-center gap-3 px-5 py-6"
+        >
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-[#111827] shadow-md">
+            <ShieldCheck className="h-6 w-6 text-[#15803d]" />
           </div>
           <div className="leading-tight">
             <span className="block text-sm font-bold tracking-tight text-white">
@@ -74,15 +95,17 @@ export function Sidebar() {
               Compliance System
             </span>
           </div>
-        </div>
+        </Link>
 
         {/* Main Navigation */}
-        <nav className="mt-4 space-y-1 px-3">
+        <nav className="mt-2 space-y-1 px-3">
           {mainNav.map(({ href, label, icon: Icon, hasArrow }) => {
+            const baseHref = href.split("#")[0];
             const isActive =
-              href === "/"
+              baseHref === "/"
                 ? pathname === "/"
-                : pathname.startsWith(href.split("#")[0]) && href !== "/#protocols-table";
+                : pathname === baseHref ||
+                  (baseHref !== "/dashboard" && pathname.startsWith(baseHref));
 
             return (
               <Link
@@ -90,7 +113,7 @@ export function Sidebar() {
                 href={href}
                 onClick={() => setMobileOpen(false)}
                 className={`group flex items-center justify-between rounded-lg px-3.5 py-2.5 text-sm font-medium transition ${
-                  isActive
+                  isActive && href !== "/dashboard#protocols-table"
                     ? "bg-white/10 text-white"
                     : "text-slate-200 hover:bg-white/10 hover:text-white"
                 }`}
@@ -155,7 +178,7 @@ export function Sidebar() {
         {isConfigured && userProfile ? (
           <button
             onClick={signOut}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-[#052256] shadow-sm transition hover:bg-slate-100"
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-[#111827] shadow-sm transition hover:bg-slate-100"
           >
             <LogOut className="h-4 w-4" />
             Logout
@@ -164,7 +187,7 @@ export function Sidebar() {
           <Link
             href="/login"
             onClick={() => setMobileOpen(false)}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-[#052256] shadow-sm transition hover:bg-slate-100"
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-[#111827] shadow-sm transition hover:bg-slate-100"
           >
             {isConfigured ? (
               <>
@@ -186,13 +209,13 @@ export function Sidebar() {
   return (
     <>
       {/* Mobile Top Bar */}
-      <div className="sticky top-0 z-40 flex items-center justify-between bg-[#052256] px-4 py-3 text-white lg:hidden">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#052256]">
-            <ShieldCheck className="h-4 w-4 text-[#f97316]" />
+      <div className="sticky top-0 z-40 flex items-center justify-between bg-[#111827] px-4 py-3 text-white lg:hidden">
+        <Link href="/" className="flex items-center gap-2.5">
+          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#111827]">
+            <ShieldCheck className="h-4 w-4 text-[#15803d]" />
           </div>
           <span className="text-sm font-bold">Ethics Review System</span>
-        </div>
+        </Link>
         <button
           onClick={() => setMobileOpen(!mobileOpen)}
           className="rounded-lg p-1.5 text-white hover:bg-white/10"

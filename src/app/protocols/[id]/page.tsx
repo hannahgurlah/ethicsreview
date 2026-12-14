@@ -14,6 +14,8 @@ import {
   Mail,
   ShieldAlert,
   User,
+  Users,
+  GraduationCap,
 } from "lucide-react";
 import { useEthics } from "@/components/EthicsProvider";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -65,20 +67,22 @@ export default function ProtocolDetailPage() {
 
   if (!protocol) {
     return (
-      <div className="mx-auto max-w-3xl rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-        <h1 className="text-lg font-semibold text-slate-900">
-          Protocol Not Found
-        </h1>
-        <p className="mt-1 text-sm text-slate-600">
-          The requested protocol could not be found or you do not have access.
-        </p>
-        <Link
-          href="/"
-          className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Return to Dashboard
-        </Link>
+      <div className="mx-auto max-w-3xl px-6 py-12 text-center">
+        <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+          <h1 className="text-lg font-semibold text-slate-900">
+            Protocol Not Found
+          </h1>
+          <p className="mt-1 text-sm text-slate-600">
+            The requested protocol could not be found or you do not have access.
+          </p>
+          <Link
+            href="/"
+            className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-[#15803d] px-4 py-2 text-sm font-semibold text-white hover:bg-[#166534]"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Return to Dashboard
+          </Link>
+        </div>
       </div>
     );
   }
@@ -127,12 +131,17 @@ export default function ProtocolDetailPage() {
     setUpdatingStatus(false);
   };
 
+  const displayResearchType =
+    protocol.research_type === "Others" && protocol.research_type_other
+      ? `Others (${protocol.research_type_other})`
+      : protocol.research_type;
+
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-6 py-8 sm:px-10">
       <div className="flex items-center justify-between">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-[#111827]"
         >
           <ArrowLeft className="h-4 w-4" />
           Back to Dashboard
@@ -140,10 +149,10 @@ export default function ProtocolDetailPage() {
       </div>
 
       {/* Header Card */}
-      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5">
-            <span className="rounded-md bg-slate-100 px-2.5 py-1 font-mono text-xs font-semibold text-slate-700">
+            <span className="rounded-md bg-slate-100 px-2.5 py-1 font-mono text-xs font-bold text-[#111827]">
               {protocol.protocol_code}
             </span>
             <StatusBadge
@@ -152,7 +161,7 @@ export default function ProtocolDetailPage() {
             />
             <StatusBadge label={riskCfg.label} className={riskCfg.className} />
             <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-medium text-slate-700">
-              {REVIEW_TYPE_LABELS[protocol.review_type]} Review
+              {REVIEW_TYPE_LABELS[protocol.review_type]}
             </span>
           </div>
           <span className="text-xs text-slate-500">
@@ -160,7 +169,7 @@ export default function ProtocolDetailPage() {
           </span>
         </div>
 
-        <h1 className="mt-4 text-2xl font-bold text-slate-900">
+        <h1 className="mt-4 text-2xl font-bold text-[#111827]">
           {protocol.title}
         </h1>
 
@@ -179,58 +188,197 @@ export default function ProtocolDetailPage() {
           <div className="flex items-center gap-2">
             <Calendar className="h-4 w-4 text-slate-400" />
             <span>
-              {protocol.start_date || "TBD"} → {protocol.end_date || "TBD"}
+              Start: {protocol.start_date || "TBD"}
+              {protocol.research_duration
+                ? ` (${protocol.research_duration})`
+                : ""}
             </span>
           </div>
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        {/* Left 2 Columns: Protocol Details & Reviews */}
+        {/* Left 2 Columns */}
         <div className="space-y-6 lg:col-span-2">
-          <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
+          {/* Classification, Researchers & Adviser */}
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
             <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-              <FileText className="h-4 w-4 text-brand-600" />
-              <h2 className="text-base font-semibold text-slate-900">
-                Protocol Summary & Safeguards
+              <Users className="h-4 w-4 text-[#15803d]" />
+              <h2 className="text-base font-semibold text-[#111827]">
+                Researchers, Adviser &amp; Classification
               </h2>
             </div>
 
-            <div>
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                Abstract & Methodology
-              </h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-slate-700">
-                {protocol.abstract}
-              </p>
+            <div className="grid grid-cols-1 gap-4 text-xs sm:grid-cols-3">
+              <div className="rounded-lg bg-slate-50 p-3">
+                <span className="block font-semibold uppercase tracking-wider text-slate-400">
+                  Researcher Status
+                </span>
+                <span className="mt-1 block font-medium text-slate-800">
+                  {protocol.researcher_status || "Not specified"}
+                </span>
+              </div>
+              <div className="rounded-lg bg-slate-50 p-3">
+                <span className="block font-semibold uppercase tracking-wider text-slate-400">
+                  Research Type
+                </span>
+                <span className="mt-1 block font-medium text-slate-800">
+                  {displayResearchType || "Not specified"}
+                </span>
+              </div>
+              <div className="rounded-lg bg-slate-50 p-3">
+                <span className="block font-semibold uppercase tracking-wider text-slate-400">
+                  Duration
+                </span>
+                <span className="mt-1 block font-medium text-slate-800">
+                  {protocol.research_duration || "Not specified"}
+                </span>
+              </div>
             </div>
 
-            <div>
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                Study Population & Recruitment
-              </h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-slate-700">
-                {protocol.study_population}
-              </p>
+            {protocol.duration_explanation && (
+              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+                <strong>Duration &gt; 1 Year Explanation:</strong>{" "}
+                {protocol.duration_explanation}
+              </div>
+            )}
+
+            {protocol.researchers && protocol.researchers.length > 0 && (
+              <div className="space-y-2.5">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  Researcher/s ({protocol.researchers.length})
+                </h3>
+                <div className="space-y-2">
+                  {protocol.researchers.map((r, i) => (
+                    <div
+                      key={i}
+                      className="rounded-lg border border-slate-200 bg-slate-50/50 p-3 text-xs"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-semibold text-slate-900">
+                          {r.last_name}, {r.first_name} {r.middle_name}
+                        </span>
+                        {i === 0 && (
+                          <span className="rounded bg-[#15803d]/15 px-2 py-0.5 text-[10px] font-semibold text-[#166534]">
+                            Primary Account Holder
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-1 text-slate-600">
+                        {r.college_office} · {r.address}
+                      </p>
+                      <p className="mt-0.5 text-slate-600">
+                        {r.email} · {r.mobile_number}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {protocol.adviser && protocol.adviser.last_name && (
+              <div className="space-y-1.5">
+                <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  <GraduationCap className="h-3.5 w-3.5" />
+                  Adviser
+                </h3>
+                <div className="rounded-lg border border-slate-200 bg-slate-50/50 p-3 text-xs">
+                  <p className="font-semibold text-slate-900">
+                    {protocol.adviser.last_name}, {protocol.adviser.first_name}{" "}
+                    {protocol.adviser.middle_name}
+                  </p>
+                  <p className="mt-1 text-slate-600">
+                    {protocol.adviser.address}
+                  </p>
+                  <p className="mt-0.5 text-slate-600">
+                    {protocol.adviser.email}
+                    {protocol.adviser.mobile_number
+                      ? ` · ${protocol.adviser.mobile_number}`
+                      : ""}
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Protocol Safeguards */}
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
+            <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
+              <FileText className="h-4 w-4 text-[#15803d]" />
+              <h2 className="text-base font-semibold text-[#111827]">
+                Protocol Summary &amp; Safeguards
+              </h2>
             </div>
 
-            <div>
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                Informed Consent Plan
-              </h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-slate-700">
-                {protocol.informed_consent_summary}
-              </p>
-            </div>
+            {protocol.abstract && (
+              <div>
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  Abstract &amp; Methodology
+                </h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-slate-700">
+                  {protocol.abstract}
+                </p>
+              </div>
+            )}
 
-            <div>
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                Data Privacy & Security
-              </h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-slate-700">
-                {protocol.data_protection_plan}
-              </p>
-            </div>
+            {protocol.study_population && (
+              <div>
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  Study Population &amp; Recruitment
+                </h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-slate-700">
+                  {protocol.study_population}
+                </p>
+              </div>
+            )}
+
+            {protocol.informed_consent_summary && (
+              <div>
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  Informed Consent Plan
+                </h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-slate-700">
+                  {protocol.informed_consent_summary}
+                </p>
+              </div>
+            )}
+
+            {protocol.data_protection_plan && (
+              <div>
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  Data Privacy &amp; Security
+                </h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-slate-700">
+                  {protocol.data_protection_plan}
+                </p>
+              </div>
+            )}
+
+            {/* Signed Declaration */}
+            {(protocol.declaration_signed_name ||
+              protocol.declaration_signature_image) && (
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 space-y-2">
+                <p className="text-xs font-bold text-emerald-900">
+                  Principal Investigator Declaration Signed (UV IRB)
+                </p>
+                {protocol.declaration_signature_image && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={protocol.declaration_signature_image}
+                    alt="PI Signature"
+                    className="max-h-20 rounded border border-emerald-200 bg-white p-1.5 object-contain"
+                  />
+                )}
+                <p className="text-xs text-emerald-800">
+                  Signed by:{" "}
+                  <strong>{protocol.declaration_signed_name}</strong>
+                  {protocol.declaration_signed_at &&
+                    ` on ${new Date(
+                      protocol.declaration_signed_at
+                    ).toLocaleString()}`}
+                </p>
+              </div>
+            )}
 
             <div className="rounded-lg bg-slate-50 px-4 py-3 text-xs text-slate-600">
               <strong className="text-slate-800">Funding Source:</strong>{" "}
@@ -239,11 +387,11 @@ export default function ProtocolDetailPage() {
           </div>
 
           {/* Committee Reviews List */}
-          <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
-                <ClipboardCheck className="h-4 w-4 text-brand-600" />
-                <h2 className="text-base font-semibold text-slate-900">
+                <ClipboardCheck className="h-4 w-4 text-[#15803d]" />
+                <h2 className="text-base font-semibold text-[#111827]">
                   Committee Reviews ({protocolReviews.length})
                 </h2>
               </div>
@@ -297,10 +445,10 @@ export default function ProtocolDetailPage() {
             )}
           </div>
 
-          {/* Submit Review Form (for Reviewer / Chair / Admin) */}
+          {/* Submit Review Form */}
           {canReview && (
-            <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-              <h2 className="text-base font-semibold text-slate-900">
+            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+              <h2 className="text-base font-semibold text-[#111827]">
                 Submit Ethical Review
               </h2>
               <p className="mt-1 text-xs text-slate-500">
@@ -324,7 +472,7 @@ export default function ProtocolDetailPage() {
                     onChange={(e) =>
                       setRecommendation(e.target.value as ReviewRecommendation)
                     }
-                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
+                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-[#111827] focus:outline-none"
                   >
                     <option value="approve">Approve</option>
                     <option value="minor_revisions">Minor Revisions</option>
@@ -342,7 +490,7 @@ export default function ProtocolDetailPage() {
                     rows={2}
                     value={ethicalConsiderations}
                     onChange={(e) => setEthicalConsiderations(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
+                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#111827] focus:outline-none"
                   />
                 </div>
 
@@ -356,7 +504,7 @@ export default function ProtocolDetailPage() {
                       rows={2}
                       value={riskAssessment}
                       onChange={(e) => setRiskAssessment(e.target.value)}
-                      className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
+                      className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#111827] focus:outline-none"
                     />
                   </div>
                   <div>
@@ -368,28 +516,28 @@ export default function ProtocolDetailPage() {
                       rows={2}
                       value={consentAdequacy}
                       onChange={(e) => setConsentAdequacy(e.target.value)}
-                      className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
+                      className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#111827] focus:outline-none"
                     />
                   </div>
                 </div>
 
                 <div>
                   <label className="block text-xs font-medium text-slate-700">
-                    Reviewer Comments & Action Items *
+                    Reviewer Comments &amp; Action Items *
                   </label>
                   <textarea
                     required
                     rows={2}
                     value={comments}
                     onChange={(e) => setComments(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
+                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#111827] focus:outline-none"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={submittingReview}
-                  className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
+                  className="rounded-lg bg-[#15803d] px-4 py-2 text-sm font-semibold text-white hover:bg-[#166534] disabled:opacity-50"
                 >
                   {submittingReview ? "Saving Review..." : "Submit Review"}
                 </button>
@@ -401,10 +549,10 @@ export default function ProtocolDetailPage() {
         {/* Right Column: Chair Decision Panel & Audit Trail */}
         <div className="space-y-6">
           {canDecide && (
-            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
               <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-                <ShieldAlert className="h-4 w-4 text-brand-600" />
-                <h2 className="text-sm font-semibold text-slate-900">
+                <ShieldAlert className="h-4 w-4 text-[#15803d]" />
+                <h2 className="text-sm font-semibold text-[#111827]">
                   IRB Chair Decision
                 </h2>
               </div>
@@ -414,7 +562,7 @@ export default function ProtocolDetailPage() {
                 value={decisionNote}
                 onChange={(e) => setDecisionNote(e.target.value)}
                 placeholder="Optional decision note for audit trail..."
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-brand-500 focus:outline-none"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-[#111827] focus:outline-none"
               />
 
               <div className="grid grid-cols-1 gap-2">
@@ -429,7 +577,7 @@ export default function ProtocolDetailPage() {
                 <button
                   disabled={updatingStatus}
                   onClick={() => handleDecision("revisions_required")}
-                  className="rounded-lg border border-orange-300 bg-orange-50 px-3 py-2 text-xs font-semibold text-orange-800 hover:bg-orange-100 disabled:opacity-50"
+                  className="rounded-lg border border-orange-300 bg-green-50 px-3 py-2 text-xs font-semibold text-orange-800 hover:bg-orange-100 disabled:opacity-50"
                 >
                   Request Revisions
                 </button>
@@ -453,10 +601,10 @@ export default function ProtocolDetailPage() {
           )}
 
           {/* Audit Trail */}
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
             <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
               <History className="h-4 w-4 text-slate-600" />
-              <h2 className="text-sm font-semibold text-slate-900">
+              <h2 className="text-sm font-semibold text-[#111827]">
                 Audit Trail
               </h2>
             </div>
