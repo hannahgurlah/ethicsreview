@@ -1,0 +1,417 @@
+"use client";
+
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+import { createClient } from "@/lib/supabase/client";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
+import {
+  INITIAL_DEMO_AUDIT_LOGS,
+  INITIAL_DEMO_PROTOCOLS,
+  INITIAL_DEMO_REVIEWS,
+} from "@/lib/demo-data";
+import {
+  AuditLog,
+  EthicsReview,
+  Profile,
+  Protocol,
+  ProtocolStatus,
+  ReviewRecommendation,
+  ReviewType,
+  RiskLevel,
+  UserRole,
+} from "@/types/ethics";
+
+export interface NewProtocolInput {
+  title: string;
+  pi_name: string;
+  pi_email: string;
+  department: string;
+  review_type: ReviewType;
+  risk_level: RiskLevel;
+  abstract: string;
+  study_population: string;
+  informed_consent_summary: string;
+  data_protection_plan: string;
+  funding_source: string;
+  start_date: string;
+  end_date: string;
+}
+
+export interface NewReviewInput {
+  protocol_id: string;
+  recommendation: ReviewRecommendation;
+  ethical_considerations: string;
+  risk_assessment: string;
+  consent_adequacy: string;
+  comments: string;
+}
+
+interface EthicsContextValue {
+  isConfigured: boolean;
+  loading: boolean;
+  userProfile: Profile | null;
+  demoRole: UserRole;
+  setDemoRole: (role: UserRole) => void;
+  protocols: Protocol[];
+  reviews: EthicsReview[];
+  auditLogs: AuditLog[];
+  refreshData: () => Promise<void>;
+  submitProtocol: (input: NewProtocolInput) => Promise<{ id: string; error?: string }>;
+  submitReview: (input: NewReviewInput) => Promise<{ error?: string }>;
+  updateProtocolStatus: (
+    protocolId: string,
+    status: ProtocolStatus,
+    note?: string
+  ) => Promise<{ error?: string }>;
+  signOut: () => Promise<void>;
+}
+
+const EthicsContext = createContext<EthicsContextValue | undefined>(undefined);
+
+const DEMO_PROFILES: Record<UserRole, Profile> = {
+  researcher: {
+    id: "demo-user-1",
+    full_name: "Dr. Elena Santos",
+    email: "e.santos@university.edu",
+    department: "Public Health & Epidemiology",
+    role: "researcher",
+    created_at: "2026-01-01T00:00:00Z",
+  },
+  reviewer: {
+    id: "demo-reviewer-1",
+    full_name: "Dr. Clarissa Mendoza",
+    email: "c.mendoza@university.edu",
+    department: "Bioethics Committee",
+    role: "reviewer",
+    created_at: "2026-01-01T00:00:00Z",
+  },
+  chair: {
+    id: "demo-chair-1",
+    full_name: "Dr. Ramon Villanueva",
+    email: "r.villanueva@university.edu",
+    department: "IRB Chair Office",
+    role: "chair",
+    created_at: "2026-01-01T00:00:00Z",
+  },
+  admin: {
+    id: "demo-admin-1",
+    full_name: "IRB System Admin",
+    email: "irb-admin@university.edu",
+    department: "Research Ethics Office",
+    role: "admin",
+    created_at: "2026-01-01T00:00:00Z",
+  },
+};
+
+export function EthicsProvider({ children }: { children: React.ReactNode }) {
+  const configured = useMemo(() => isSupabaseConfigured(), []);
+  const [loading, setLoading] = useState(true);
+  const [demoRole, setDemoRole] = useState<UserRole>("chair");
+  const [userProfile, setUserProfile] = useState<Profile | null>(null);
+  const [protocols, setProtocols] = useState<Protocol[]>([]);
+  const [reviews, setReviews] = useState<EthicsReview[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
+
+  const refreshData = useCallback(async () => {
+    setLoading(true);
+    if (!configured) {
+      setUserProfile(DEMO_PROFILES[demoRole]);
+      setProtocols((prev) => (prev.length > 0 ? prev : INITIAL_DEMO_PROTOCOLS));
+      setReviews((prev) => (prev.length > 0 ? prev : INITIAL_DEMO_REVIEWS));
+      setAuditLogs((prev) => (prev.length > 0 ? prev : INITIAL_DEMO_AUDIT_LOGS));
+      setLoading(false);
+      return;
+    }
+
+    try {
+      const supabase = createClient();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      if (user) {
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("*")
+          .eq("id", user.id)
+          .single();
+
+        if (profile) {
+          setUserProfile(profile as Profile);
+        }
+      } else {
+        setUserProfile(null);
+      }
+
+      const [protoRes, revRes, logRes] = await Promise.all([
+        supabase
+          .from("protocols")
+          .select("*")
+          .order("created_at", { ascending: false }),
+        supabase
+          .from("reviews")
+          .select("*")
+          .order("created_at", { ascending: false }),
+        supabase
+          .from("audit_logs")
+          .select("*")
+          .order("created_at", { ascending: false }),
+      ]);
+
+      if (protoRes.data) setProtocols(protoRes.data as Protocol[]);
+      if (revRes.data) setReviews(revRes.data as EthicsReview[]);
+      if (logRes.data) setAuditLogs(logRes.data as AuditLog[]);
+    } catch (err) {
+      console.error("Failed to fetch Supabase data:", err);
+    } finally {
+      setLoading(false);
+    }
+  }, [configured, demoRole]);
+
+  useEffect(() => {
+    refreshData();
+  }, [refreshData]);
+
+  useEffect(() => {
+    if (!configured) {
+      setUserProfile(DEMO_PROFILES[demoRole]);
+    }
+  }, [configured, demoRole]);
+
+  const submitProtocol = async (input: NewProtocolInput) => {
+    const code = `IRB-2026-${String(protocols.length + 1).padStart(3, "0")}`;
+
+    if (!configured) {
+      const id = `proto-${Date.now()}`;
+      const now = new Date().toISOString();
+      const newProtocol: Protocol = {
+        id,
+        protocol_code: code,
+        ...input,
+        principal_investigator_id: userProfile?.id ?? "demo-user-1",
+        status: "submitted",
+        start_date: input.start_date || null,
+        end_date: input.end_date || null,
+        created_at: now,
+        updated_at: now,
+      };
+      const newLog: AuditLog = {
+        id: `log-${Date.now()}`,
+        protocol_id: id,
+        actor_id: userProfile?.id ?? null,
+        actor_name: userProfile?.full_name ?? input.pi_name,
+        action: "Protocol Submitted",
+        details: `Submitted for ${input.review_type.replace("_", " ")} review (${code}).`,
+        created_at: now,
+      };
+      setProtocols((prev) => [newProtocol, ...prev]);
+      setAuditLogs((prev) => [newLog, ...prev]);
+      return { id };
+    }
+
+    const supabase = createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      return { id: "", error: "Please sign in to submit a protocol." };
+    }
+
+    const { data, error } = await supabase
+      .from("protocols")
+      .insert({
+        protocol_code: code,
+        principal_investigator_id: user.id,
+        ...input,
+        start_date: input.start_date || null,
+        end_date: input.end_date || null,
+        status: "submitted",
+      })
+      .select()
+      .single();
+
+    if (error || !data) {
+      return { id: "", error: error?.message ?? "Failed to create protocol." };
+    }
+
+    await supabase.from("audit_logs").insert({
+      protocol_id: data.id,
+      actor_id: user.id,
+      actor_name: userProfile?.full_name ?? input.pi_name,
+      action: "Protocol Submitted",
+      details: `Submitted for ${input.review_type.replace("_", " ")} review (${code}).`,
+    });
+
+    await refreshData();
+    return { id: data.id };
+  };
+
+  const submitReview = async (input: NewReviewInput) => {
+    const reviewerName = userProfile?.full_name ?? "Committee Reviewer";
+
+    if (!configured) {
+      const now = new Date().toISOString();
+      const newReview: EthicsReview = {
+        id: `rev-${Date.now()}`,
+        protocol_id: input.protocol_id,
+        reviewer_id: userProfile?.id ?? null,
+        reviewer_name: reviewerName,
+        recommendation: input.recommendation,
+        ethical_considerations: input.ethical_considerations,
+        risk_assessment: input.risk_assessment,
+        consent_adequacy: input.consent_adequacy,
+        comments: input.comments,
+        created_at: now,
+      };
+      const newLog: AuditLog = {
+        id: `log-${Date.now()}`,
+        protocol_id: input.protocol_id,
+        actor_id: userProfile?.id ?? null,
+        actor_name: reviewerName,
+        action: "Ethics Review Submitted",
+        details: `Recommendation: ${input.recommendation.replace("_", " ")}`,
+        created_at: now,
+      };
+      setReviews((prev) => [newReview, ...prev]);
+      setAuditLogs((prev) => [newLog, ...prev]);
+      return {};
+    }
+
+    const supabase = createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      return { error: "Please sign in to submit a review." };
+    }
+
+    const { error } = await supabase.from("reviews").insert({
+      protocol_id: input.protocol_id,
+      reviewer_id: user.id,
+      reviewer_name: reviewerName,
+      recommendation: input.recommendation,
+      ethical_considerations: input.ethical_considerations,
+      risk_assessment: input.risk_assessment,
+      consent_adequacy: input.consent_adequacy,
+      comments: input.comments,
+    });
+
+    if (error) {
+      return { error: error.message };
+    }
+
+    await supabase.from("audit_logs").insert({
+      protocol_id: input.protocol_id,
+      actor_id: user.id,
+      actor_name: reviewerName,
+      action: "Ethics Review Submitted",
+      details: `Recommendation: ${input.recommendation.replace("_", " ")}`,
+    });
+
+    await refreshData();
+    return {};
+  };
+
+  const updateProtocolStatus = async (
+    protocolId: string,
+    status: ProtocolStatus,
+    note?: string
+  ) => {
+    const actorName = userProfile?.full_name ?? "IRB Chair";
+
+    if (!configured) {
+      const now = new Date().toISOString();
+      setProtocols((prev) =>
+        prev.map((p) =>
+          p.id === protocolId ? { ...p, status, updated_at: now } : p
+        )
+      );
+      const newLog: AuditLog = {
+        id: `log-${Date.now()}`,
+        protocol_id: protocolId,
+        actor_id: userProfile?.id ?? null,
+        actor_name: actorName,
+        action: `Status Updated to ${status.replace("_", " ")}`,
+        details: note || null,
+        created_at: now,
+      };
+      setAuditLogs((prev) => [newLog, ...prev]);
+      return {};
+    }
+
+    const supabase = createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      return { error: "Please sign in to update protocol status." };
+    }
+
+    const { error } = await supabase
+      .from("protocols")
+      .update({ status })
+      .eq("id", protocolId);
+
+    if (error) {
+      return { error: error.message };
+    }
+
+    await supabase.from("audit_logs").insert({
+      protocol_id: protocolId,
+      actor_id: user.id,
+      actor_name: actorName,
+      action: `Status Updated to ${status.replace("_", " ")}`,
+      details: note || null,
+    });
+
+    await refreshData();
+    return {};
+  };
+
+  const signOut = async () => {
+    if (!configured) return;
+    const supabase = createClient();
+    await supabase.auth.signOut();
+    setUserProfile(null);
+    await refreshData();
+  };
+
+  return (
+    <EthicsContext.Provider
+      value={{
+        isConfigured: configured,
+        loading,
+        userProfile,
+        demoRole,
+        setDemoRole,
+        protocols,
+        reviews,
+        auditLogs,
+        refreshData,
+        submitProtocol,
+        submitReview,
+        updateProtocolStatus,
+        signOut,
+      }}
+    >
+      {children}
+    </EthicsContext.Provider>
+  );
+}
+
+export function useEthics() {
+  const ctx = useContext(EthicsContext);
+  if (!ctx) {
+    throw new Error("useEthics must be used within an EthicsProvider");
+  }
+  return ctx;
+}

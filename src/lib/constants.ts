@@ -1,0 +1,90 @@
+import {
+  ProtocolStatus,
+  ReviewRecommendation,
+  ReviewType,
+  RiskLevel,
+  UserRole,
+} from "@/types/ethics";
+
+export const STATUS_CONFIG: Record<
+  ProtocolStatus,
+  { label: string; className: string }
+> = {
+  draft: {
+    label: "Draft",
+    className: "bg-slate-100 text-slate-700 border-slate-200",
+  },
+  submitted: {
+    label: "Submitted",
+    className: "bg-blue-50 text-blue-700 border-blue-200",
+  },
+  under_review: {
+    label: "Under Review",
+    className: "bg-amber-50 text-amber-700 border-amber-200",
+  },
+  revisions_required: {
+    label: "Revisions Required",
+    className: "bg-orange-50 text-orange-700 border-orange-200",
+  },
+  approved: {
+    label: "Approved",
+    className: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  },
+  rejected: {
+    label: "Rejected",
+    className: "bg-rose-50 text-rose-700 border-rose-200",
+  },
+};
+
+export const REVIEW_TYPE_LABELS: Record<ReviewType, string> = {
+  exempt: "Exempt",
+  expedited: "Expedited",
+  full_board: "Full Board",
+};
+
+export const RISK_LEVEL_CONFIG: Record<
+  RiskLevel,
+  { label: string; className: string }
+> = {
+  minimal: {
+    label: "Minimal Risk",
+    className: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  },
+  moderate: {
+    label: "Moderate Risk",
+    className: "bg-amber-50 text-amber-700 border-amber-200",
+  },
+  high: {
+    label: "High Risk",
+    className: "bg-rose-50 text-rose-700 border-rose-200",
+  },
+};
+
+export const RECOMMENDATION_CONFIG: Record<
+  ReviewRecommendation,
+  { label: string; className: string }
+> = {
+  approve: {
+    label: "Approve",
+    className: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  },
+  minor_revisions: {
+    label: "Minor Revisions",
+    className: "bg-amber-50 text-amber-700 border-amber-200",
+  },
+  major_revisions: {
+    label: "Major Revisions",
+    className: "bg-orange-50 text-orange-700 border-orange-200",
+  },
+  reject: {
+    label: "Reject",
+    className: "bg-rose-50 text-rose-700 border-rose-200",
+  },
+};
+
+export const ROLE_LABELS: Record<UserRole, string> = {
+  researcher: "Principal Investigator",
+  reviewer: "Ethics Reviewer",
+  chair: "IRB Chair",
+  admin: "Administrator",
+};
