@@ -1,4 +1,10 @@
-export type UserRole = "researcher" | "reviewer" | "chair" | "admin";
+export type UserRole =
+  | "researcher"
+  | "checker"
+  | "accounting"
+  | "reviewer"
+  | "chair"
+  | "admin";
 
 export type ReviewType = "exempt" | "expedited" | "full_board" | "not_applicable";
 
@@ -7,6 +13,9 @@ export type RiskLevel = "minimal" | "moderate" | "high";
 export type ProtocolStatus =
   | "draft"
   | "submitted"
+  | "pending_checker"
+  | "approved_for_payment"
+  | "payment_verified"
   | "under_review"
   | "revisions_required"
   | "approved"

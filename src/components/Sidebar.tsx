@@ -153,7 +153,13 @@ export function Sidebar() {
                 className="w-full rounded bg-white/10 px-2 py-1 text-xs font-medium text-white focus:outline-none"
               >
                 <option value="researcher" className="text-slate-900">
-                  Role: Researcher
+                  Role: Researcher / User
+                </option>
+                <option value="checker" className="text-slate-900">
+                  Role: Checker
+                </option>
+                <option value="accounting" className="text-slate-900">
+                  Role: Accounting
                 </option>
                 <option value="reviewer" className="text-slate-900">
                   Role: Reviewer

@@ -20,6 +20,18 @@ export const STATUS_CONFIG: Record<
     label: "Submitted",
     className: "bg-blue-50 text-blue-700 border-blue-200",
   },
+  pending_checker: {
+    label: "Pending Checker Approval",
+    className: "bg-amber-50 text-amber-700 border-amber-200",
+  },
+  approved_for_payment: {
+    label: "Approved for Payment",
+    className: "bg-indigo-50 text-indigo-700 border-indigo-200",
+  },
+  payment_verified: {
+    label: "Payment Verified",
+    className: "bg-teal-50 text-teal-700 border-teal-200",
+  },
   under_review: {
     label: "Under Review",
     className: "bg-amber-50 text-amber-700 border-amber-200",
@@ -123,8 +135,10 @@ export const RECOMMENDATION_CONFIG: Record<
 };
 
 export const ROLE_LABELS: Record<UserRole, string> = {
-  researcher: "Principal Investigator",
-  reviewer: "Ethics Reviewer",
+  researcher: "Researcher / User",
+  checker: "Checker",
+  accounting: "Accounting",
+  reviewer: "Reviewer",
   chair: "IRB Chair",
   admin: "Administrator",
 };

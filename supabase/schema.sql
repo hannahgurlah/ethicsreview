@@ -9,9 +9,9 @@ create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   full_name text not null,
   email text not null unique,
-  institution text default 'University of the Visayas Ethics Review Committee',
+  institution text default 'University of the Visayas Institutional Review Board',
   department text default 'General Research',
-  role text not null default 'researcher' check (role in ('researcher', 'reviewer', 'chair', 'admin')),
+  role text not null default 'researcher' check (role in ('researcher', 'checker', 'accounting', 'reviewer', 'chair', 'admin')),
   created_at timestamptz not null default now()
 );
 
@@ -26,8 +26,8 @@ create table if not exists public.protocols (
   department text not null,
   review_type text not null default 'expedited' check (review_type in ('exempt', 'expedited', 'full_board', 'not_applicable')),
   risk_level text not null default 'minimal' check (risk_level in ('minimal', 'moderate', 'high')),
-  status text not null default 'submitted' check (
-    status in ('draft', 'submitted', 'under_review', 'revisions_required', 'approved', 'rejected')
+  status text not null default 'pending_checker' check (
+    status in ('draft', 'submitted', 'pending_checker', 'approved_for_payment', 'payment_verified', 'under_review', 'revisions_required', 'approved', 'rejected')
   ),
   researcher_status text,
   research_type text,
@@ -136,54 +136,104 @@ returns text as $$
   select role from public.profiles where id = auth.uid();
 $$ language sql security definer stable;
 
+-- Upgrade existing tables safely when re-running schema.sql
+alter table public.profiles drop constraint if exists profiles_role_check;
+alter table public.profiles add constraint profiles_role_check
+  check (role in ('researcher', 'checker', 'accounting', 'reviewer', 'chair', 'admin'));
+
+alter table public.protocols add column if not exists researcher_status text;
+alter table public.protocols add column if not exists research_type text;
+alter table public.protocols add column if not exists research_type_other text;
+alter table public.protocols add column if not exists researchers jsonb default '[]'::jsonb;
+alter table public.protocols add column if not exists adviser jsonb;
+alter table public.protocols add column if not exists research_duration text;
+alter table public.protocols add column if not exists duration_explanation text;
+alter table public.protocols add column if not exists declaration_signed_name text;
+alter table public.protocols add column if not exists declaration_signature_image text;
+alter table public.protocols add column if not exists declaration_signed_at timestamptz;
+
+alter table public.protocols alter column abstract drop not null;
+alter table public.protocols alter column abstract set default '';
+alter table public.protocols alter column study_population drop not null;
+alter table public.protocols alter column study_population set default '';
+alter table public.protocols alter column informed_consent_summary drop not null;
+alter table public.protocols alter column informed_consent_summary set default '';
+alter table public.protocols alter column data_protection_plan drop not null;
+alter table public.protocols alter column data_protection_plan set default '';
+
+alter table public.protocols drop constraint if exists protocols_review_type_check;
+alter table public.protocols add constraint protocols_review_type_check
+  check (review_type in ('exempt', 'expedited', 'full_board', 'not_applicable'));
+
+alter table public.protocols drop constraint if exists protocols_status_check;
+alter table public.protocols add constraint protocols_status_check
+  check (status in ('draft', 'submitted', 'pending_checker', 'approved_for_payment', 'payment_verified', 'under_review', 'revisions_required', 'approved', 'rejected'));
+
 -- Profiles Policies
+drop policy if exists "Users can view all profiles" on public.profiles;
 create policy "Users can view all profiles"
   on public.profiles for select
   to authenticated
   using (true);
 
+drop policy if exists "Users can update own profile" on public.profiles;
 create policy "Users can update own profile"
   on public.profiles for update
   to authenticated
   using (id = auth.uid());
 
 -- Protocols Policies
-create policy "Researchers view own protocols; reviewers/chairs/admins view all"
+drop policy if exists "Researchers view own protocols; reviewers/chairs/admins view all" on public.protocols;
+drop policy if exists "Researchers view own protocols; staff/reviewers view all" on public.protocols;
+create policy "Researchers view own protocols; staff/reviewers view all"
   on public.protocols for select
   to authenticated
   using (
     principal_investigator_id = auth.uid()
-    or public.current_user_role() in ('reviewer', 'chair', 'admin')
+    or lower(pi_email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+    or public.current_user_role() in ('checker', 'accounting', 'reviewer', 'chair', 'admin')
   );
 
+drop policy if exists "Authenticated users can submit protocols" on public.protocols;
 create policy "Authenticated users can submit protocols"
   on public.protocols for insert
   to authenticated
   with check (
     principal_investigator_id = auth.uid()
-    or public.current_user_role() in ('chair', 'admin')
+    or public.current_user_role() in ('checker', 'chair', 'admin')
   );
 
-create policy "PIs can update draft/revision protocols; chairs/admins can update any"
+drop policy if exists "PIs can update draft/revision protocols; chairs/admins can update any" on public.protocols;
+drop policy if exists "PIs can update draft/payment_verified/revision protocols; staff can update any" on public.protocols;
+create policy "PIs can update draft/payment_verified/revision protocols; staff can update any"
   on public.protocols for update
   to authenticated
   using (
-    (principal_investigator_id = auth.uid() and status in ('draft', 'revisions_required'))
-    or public.current_user_role() in ('chair', 'admin')
+    (
+      (
+        principal_investigator_id = auth.uid()
+        or lower(pi_email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+      )
+      and status in ('draft', 'payment_verified', 'revisions_required')
+    )
+    or public.current_user_role() in ('checker', 'accounting', 'chair', 'admin')
   );
 
 -- Protocol Assignments Policies
+drop policy if exists "Authenticated users can view assignments" on public.protocol_assignments;
 create policy "Authenticated users can view assignments"
   on public.protocol_assignments for select
   to authenticated
   using (true);
 
+drop policy if exists "Chairs and admins manage assignments" on public.protocol_assignments;
 create policy "Chairs and admins manage assignments"
   on public.protocol_assignments for all
   to authenticated
   using (public.current_user_role() in ('chair', 'admin'));
 
 -- Reviews Policies
+drop policy if exists "Reviewers, chairs, admins, and protocol PI can view reviews" on public.reviews;
 create policy "Reviewers, chairs, admins, and protocol PI can view reviews"
   on public.reviews for select
   to authenticated
@@ -195,12 +245,14 @@ create policy "Reviewers, chairs, admins, and protocol PI can view reviews"
     )
   );
 
+drop policy if exists "Reviewers, chairs, and admins can create reviews" on public.reviews;
 create policy "Reviewers, chairs, and admins can create reviews"
   on public.reviews for insert
   to authenticated
   with check (public.current_user_role() in ('reviewer', 'chair', 'admin'));
 
 -- Audit Logs Policies
+drop policy if exists "Authenticated users can view audit logs for accessible protocols" on public.audit_logs;
 create policy "Authenticated users can view audit logs for accessible protocols"
   on public.audit_logs for select
   to authenticated
@@ -212,7 +264,97 @@ create policy "Authenticated users can view audit logs for accessible protocols"
     )
   );
 
+drop policy if exists "Authenticated users can insert audit logs" on public.audit_logs;
 create policy "Authenticated users can insert audit logs"
   on public.audit_logs for insert
   to authenticated
   with check (auth.uid() is not null);
+
+-- Public Initial Research Form Submission RPC (allows unauthenticated or signed-in PIs)
+create or replace function public.submit_initial_protocol(payload jsonb)
+returns public.protocols
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  new_proto public.protocols;
+begin
+  insert into public.protocols (
+    protocol_code,
+    principal_investigator_id,
+    title,
+    pi_name,
+    pi_email,
+    department,
+    review_type,
+    risk_level,
+    status,
+    researcher_status,
+    research_type,
+    research_type_other,
+    researchers,
+    adviser,
+    research_duration,
+    duration_explanation,
+    declaration_signed_name,
+    declaration_signature_image,
+    declaration_signed_at,
+    abstract,
+    study_population,
+    informed_consent_summary,
+    data_protection_plan,
+    funding_source,
+    start_date,
+    end_date
+  )
+  values (
+    payload->>'protocol_code',
+    coalesce((payload->>'principal_investigator_id')::uuid, auth.uid()),
+    payload->>'title',
+    payload->>'pi_name',
+    payload->>'pi_email',
+    coalesce(payload->>'department', 'General Research'),
+    coalesce(payload->>'review_type', 'expedited'),
+    coalesce(payload->>'risk_level', 'minimal'),
+    'pending_checker',
+    payload->>'researcher_status',
+    payload->>'research_type',
+    payload->>'research_type_other',
+    coalesce(payload->'researchers', '[]'::jsonb),
+    payload->'adviser',
+    payload->>'research_duration',
+    payload->>'duration_explanation',
+    payload->>'declaration_signed_name',
+    payload->>'declaration_signature_image',
+    (payload->>'declaration_signed_at')::timestamptz,
+    coalesce(payload->>'abstract', ''),
+    coalesce(payload->>'study_population', ''),
+    coalesce(payload->>'informed_consent_summary', ''),
+    coalesce(payload->>'data_protection_plan', ''),
+    coalesce(payload->>'funding_source', 'Unfunded / Not Applicable'),
+    nullif(payload->>'start_date', '')::date,
+    nullif(payload->>'end_date', '')::date
+  )
+  returning * into new_proto;
+
+  insert into public.audit_logs (
+    protocol_id,
+    actor_id,
+    actor_name,
+    action,
+    details
+  )
+  values (
+    new_proto.id,
+    new_proto.principal_investigator_id,
+    coalesce(payload->>'actor_name', new_proto.pi_name),
+    'Initial Research Form Submitted',
+    format('Submitted for %s review (%s). Pending Checker approval to pay.', replace(new_proto.review_type, '_', ' '), new_proto.protocol_code)
+  );
+
+  return new_proto;
+end;
+$$;
+
+grant execute on function public.submit_initial_protocol(jsonb) to anon, authenticated;

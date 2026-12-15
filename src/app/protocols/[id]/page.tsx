@@ -36,6 +36,7 @@ export default function ProtocolDetailPage() {
     userProfile,
     submitReview,
     updateProtocolStatus,
+    submitAdditionalForms,
   } = useEthics();
 
   const protocol = useMemo(
@@ -64,6 +65,14 @@ export default function ProtocolDetailPage() {
 
   const [decisionNote, setDecisionNote] = useState("");
   const [updatingStatus, setUpdatingStatus] = useState(false);
+  const [paymentRef, setPaymentRef] = useState("");
+
+  const [additionalAbstract, setAdditionalAbstract] = useState("");
+  const [additionalPopulation, setAdditionalPopulation] = useState("");
+  const [additionalConsent, setAdditionalConsent] = useState("");
+  const [additionalPrivacy, setAdditionalPrivacy] = useState("");
+  const [submittingAdditional, setSubmittingAdditional] = useState(false);
+  const [additionalError, setAdditionalError] = useState("");
 
   if (!protocol) {
     return (
@@ -87,6 +96,15 @@ export default function ProtocolDetailPage() {
     );
   }
 
+  const isResearcher = userProfile?.role === "researcher";
+  const canCheck =
+    userProfile?.role === "checker" ||
+    userProfile?.role === "chair" ||
+    userProfile?.role === "admin";
+  const canAccount =
+    userProfile?.role === "accounting" ||
+    userProfile?.role === "chair" ||
+    userProfile?.role === "admin";
   const canReview =
     userProfile?.role === "reviewer" ||
     userProfile?.role === "chair" ||
@@ -200,6 +218,141 @@ export default function ProtocolDetailPage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* Left 2 Columns */}
         <div className="space-y-6 lg:col-span-2">
+          {/* Workflow Status Banner */}
+          {(protocol.status === "pending_checker" ||
+            protocol.status === "submitted") && (
+            <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-950 shadow-sm">
+              <p className="font-bold">
+                Waiting for Checker Approval to Pay
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-amber-900">
+                Please wait for the approval for you to pay in order to continue
+                submitting the other forms needed.
+              </p>
+            </div>
+          )}
+
+          {protocol.status === "approved_for_payment" && (
+            <div className="rounded-2xl border border-indigo-200 bg-indigo-50 p-5 text-sm text-indigo-950 shadow-sm">
+              <p className="font-bold">
+                Approved for Payment — Pending Accounting Verification
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-indigo-900">
+                The Checker has approved your initial submission for payment.
+                Once Accounting verifies your payment, you can continue
+                submitting the other required forms.
+              </p>
+            </div>
+          )}
+
+          {protocol.status === "payment_verified" && (
+            <div className="rounded-2xl border border-teal-200 bg-teal-50 p-5 text-sm text-teal-950 shadow-sm">
+              <p className="font-bold">
+                Payment Verified — Continue Submitting Required Forms
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-teal-900">
+                Accounting has confirmed your payment. Complete the remaining
+                required forms below to submit your protocol for IRB review.
+              </p>
+            </div>
+          )}
+
+          {/* Researcher: Submit Other Required Forms (after payment_verified) */}
+          {protocol.status === "payment_verified" &&
+            (isResearcher || canDecide) && (
+              <div className="rounded-2xl border border-emerald-200 bg-white p-6 shadow-sm">
+                <h2 className="text-base font-semibold text-[#111827]">
+                  Continue Submission — Other Required Forms
+                </h2>
+                <p className="mt-1 text-xs text-slate-600">
+                  Provide your full study methodology, population, informed
+                  consent, and data privacy details for IRB review.
+                </p>
+
+                {additionalError && (
+                  <div className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                    {additionalError}
+                  </div>
+                )}
+
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    setSubmittingAdditional(true);
+                    setAdditionalError("");
+                    const res = await submitAdditionalForms(protocol.id, {
+                      abstract: additionalAbstract,
+                      study_population: additionalPopulation,
+                      informed_consent_summary: additionalConsent,
+                      data_protection_plan: additionalPrivacy,
+                    });
+                    setSubmittingAdditional(false);
+                    if (res.error) {
+                      setAdditionalError(res.error);
+                    }
+                  }}
+                  className="mt-4 space-y-4"
+                >
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700">
+                      Study Abstract &amp; Methodology *
+                    </label>
+                    <textarea
+                      required
+                      rows={3}
+                      value={additionalAbstract}
+                      onChange={(e) => setAdditionalAbstract(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#111827] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700">
+                      Study Population &amp; Recruitment *
+                    </label>
+                    <textarea
+                      required
+                      rows={2}
+                      value={additionalPopulation}
+                      onChange={(e) => setAdditionalPopulation(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#111827] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700">
+                      Informed Consent Process *
+                    </label>
+                    <textarea
+                      required
+                      rows={2}
+                      value={additionalConsent}
+                      onChange={(e) => setAdditionalConsent(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#111827] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700">
+                      Data Privacy &amp; Confidentiality Plan *
+                    </label>
+                    <textarea
+                      required
+                      rows={2}
+                      value={additionalPrivacy}
+                      onChange={(e) => setAdditionalPrivacy(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#111827] focus:outline-none"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={submittingAdditional}
+                    className="rounded-lg bg-[#15803d] px-4 py-2 text-sm font-semibold text-white hover:bg-[#166534] disabled:opacity-50"
+                  >
+                    {submittingAdditional
+                      ? "Submitting Forms..."
+                      : "Submit Other Required Forms"}
+                  </button>
+                </form>
+              </div>
+            )}
           {/* Classification, Researchers & Adviser */}
           <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
             <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
@@ -546,8 +699,85 @@ export default function ProtocolDetailPage() {
           )}
         </div>
 
-        {/* Right Column: Chair Decision Panel & Audit Trail */}
+        {/* Right Column: Checker, Accounting, Chair Decision & Audit Trail */}
         <div className="space-y-6">
+          {canCheck &&
+            (protocol.status === "pending_checker" ||
+              protocol.status === "submitted") && (
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
+                <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
+                  <ShieldAlert className="h-4 w-4 text-[#15803d]" />
+                  <h2 className="text-sm font-semibold text-[#111827]">
+                    Checker Verification
+                  </h2>
+                </div>
+                <p className="text-xs text-slate-600">
+                  Verify the Initial Research Form details and approve the
+                  researcher to proceed with payment.
+                </p>
+                <div className="grid grid-cols-1 gap-2">
+                  <button
+                    disabled={updatingStatus}
+                    onClick={() =>
+                      updateProtocolStatus(
+                        protocol.id,
+                        "approved_for_payment",
+                        "Checker approved initial details for payment."
+                      )
+                    }
+                    className="flex items-center justify-center gap-1.5 rounded-lg bg-[#15803d] px-3 py-2 text-xs font-semibold text-white hover:bg-[#166534] disabled:opacity-50"
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    Approve for Payment
+                  </button>
+                  <button
+                    disabled={updatingStatus}
+                    onClick={() => handleDecision("revisions_required")}
+                    className="rounded-lg border border-orange-300 bg-orange-50 px-3 py-2 text-xs font-semibold text-orange-800 hover:bg-orange-100 disabled:opacity-50"
+                  >
+                    Request Revisions
+                  </button>
+                </div>
+              </div>
+            )}
+
+          {canAccount && protocol.status === "approved_for_payment" && (
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
+              <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
+                <ShieldAlert className="h-4 w-4 text-[#15803d]" />
+                <h2 className="text-sm font-semibold text-[#111827]">
+                  Accounting Payment Verification
+                </h2>
+              </div>
+              <input
+                type="text"
+                value={paymentRef}
+                onChange={(e) => setPaymentRef(e.target.value)}
+                placeholder="Official Receipt / Reference No. (optional)"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-[#111827] focus:outline-none"
+              />
+              <button
+                disabled={updatingStatus}
+                onClick={async () => {
+                  setUpdatingStatus(true);
+                  await updateProtocolStatus(
+                    protocol.id,
+                    "payment_verified",
+                    paymentRef.trim()
+                      ? `Payment verified (Ref: ${paymentRef.trim()}). Researcher unlocked to submit other forms.`
+                      : "Payment verified by Accounting. Researcher unlocked to submit other forms."
+                  );
+                  setPaymentRef("");
+                  setUpdatingStatus(false);
+                }}
+                className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#15803d] px-3 py-2 text-xs font-semibold text-white hover:bg-[#166534] disabled:opacity-50"
+              >
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                Confirm Payment &amp; Unlock Forms
+              </button>
+            </div>
+          )}
+
           {canDecide && (
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
               <div className="flex items-center gap-2 border-b border-slate-100 pb-3">

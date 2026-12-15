@@ -102,6 +102,7 @@ export default function InitialResearchFormPage() {
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [submittedId, setSubmittedId] = useState<string | null>(null);
 
   const updateResearcher = (
     index: number,
@@ -231,7 +232,7 @@ export default function InitialResearchFormPage() {
     }
 
     setShowDeclarationModal(false);
-    router.push(`/protocols/${result.id}`);
+    setSubmittedId(result.id);
   };
 
   return (
@@ -929,6 +930,48 @@ export default function InitialResearchFormPage() {
                   <CheckCircle2 className="h-4 w-4" />
                   {submitting ? "Submitting..." : "Confirm"}
                 </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Post-Submission Wait-for-Payment-Approval Prompt Modal */}
+        {submittedId && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
+            <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl sm:p-8">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-green-100 text-[#15803d]">
+                <CheckCircle2 className="h-7 w-7" />
+              </div>
+
+              <h2 className="mt-4 text-center text-xl font-bold text-[#111827]">
+                Initial Research Form Submitted
+              </h2>
+
+              <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-center text-sm leading-relaxed font-medium text-amber-950">
+                Please wait for the approval for you to pay in order to continue
+                submitting the other forms needed.
+              </p>
+
+              <p className="mt-3 text-center text-xs text-slate-600">
+                Once the Checker approves your initial submission for payment
+                and Accounting verifies your payment, you will be able to
+                continue submitting the remaining required forms.
+              </p>
+
+              <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:justify-center">
+                <button
+                  type="button"
+                  onClick={() => router.push(`/protocols/${submittedId}`)}
+                  className="inline-flex items-center justify-center rounded-lg bg-[#15803d] px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#166534]"
+                >
+                  View Protocol Status
+                </button>
+                <Link
+                  href="/"
+                  className="inline-flex items-center justify-center rounded-lg border border-slate-200 px-5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  Back to Main Page
+                </Link>
               </div>
             </div>
           </div>

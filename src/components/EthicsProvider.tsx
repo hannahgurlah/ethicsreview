@@ -85,6 +85,15 @@ interface EthicsContextValue {
     status: ProtocolStatus,
     note?: string
   ) => Promise<{ error?: string }>;
+  submitAdditionalForms: (
+    protocolId: string,
+    forms: {
+      abstract: string;
+      study_population: string;
+      informed_consent_summary: string;
+      data_protection_plan: string;
+    }
+  ) => Promise<{ error?: string }>;
   signOut: () => Promise<void>;
 }
 
@@ -97,6 +106,22 @@ const DEMO_PROFILES: Record<UserRole, Profile> = {
     email: "e.santos@uv.edu.ph",
     department: "College of Nursing",
     role: "researcher",
+    created_at: "2026-01-01T00:00:00Z",
+  },
+  checker: {
+    id: "demo-checker-1",
+    full_name: "Ms. Patricia Reyes",
+    email: "checker@uv.edu.ph",
+    department: "UV IRB Secretariat",
+    role: "checker",
+    created_at: "2026-01-01T00:00:00Z",
+  },
+  accounting: {
+    id: "demo-accounting-1",
+    full_name: "Mr. Marco Navarro",
+    email: "accounting@uv.edu.ph",
+    department: "UV Accounting Office",
+    role: "accounting",
     created_at: "2026-01-01T00:00:00Z",
   },
   reviewer: {
@@ -211,7 +236,7 @@ export function EthicsProvider({ children }: { children: React.ReactNode }) {
         protocol_code: code,
         ...input,
         principal_investigator_id: userProfile?.id ?? "demo-user-1",
-        status: "submitted",
+        status: "pending_checker",
         start_date: input.start_date || null,
         end_date: input.end_date || null,
         created_at: now,
@@ -222,8 +247,8 @@ export function EthicsProvider({ children }: { children: React.ReactNode }) {
         protocol_id: id,
         actor_id: userProfile?.id ?? null,
         actor_name: userProfile?.full_name ?? input.pi_name,
-        action: "Protocol Submitted",
-        details: `Submitted for ${input.review_type.replace("_", " ")} review (${code}). Declaration signed.`,
+        action: "Initial Research Form Submitted",
+        details: `Submitted for ${input.review_type.replace("_", " ")} review (${code}). Pending Checker approval to pay.`,
         created_at: now,
       };
       setProtocols((prev) => [newProtocol, ...prev]);
@@ -236,37 +261,34 @@ export function EthicsProvider({ children }: { children: React.ReactNode }) {
       data: { user },
     } = await supabase.auth.getUser();
 
-    if (!user) {
-      return { id: "", error: "Please sign in to submit a protocol." };
-    }
-
-    const { data, error } = await supabase
-      .from("protocols")
-      .insert({
-        protocol_code: code,
-        principal_investigator_id: user.id,
-        ...input,
-        start_date: input.start_date || null,
-        end_date: input.end_date || null,
-        status: "submitted",
-      })
-      .select()
-      .single();
-
-    if (error || !data) {
-      return { id: "", error: error?.message ?? "Failed to create protocol." };
-    }
-
-    await supabase.from("audit_logs").insert({
-      protocol_id: data.id,
-      actor_id: user.id,
+    const payload = {
+      protocol_code: code,
+      principal_investigator_id: user?.id ?? null,
+      ...input,
+      start_date: input.start_date || null,
+      end_date: input.end_date || null,
       actor_name: userProfile?.full_name ?? input.pi_name,
-      action: "Protocol Submitted",
-      details: `Submitted for ${input.review_type.replace("_", " ")} review (${code}). Declaration signed.`,
-    });
+    };
 
-    await refreshData();
-    return { id: data.id };
+    const { data: created, error } = await supabase.rpc(
+      "submit_initial_protocol",
+      { payload }
+    );
+
+    if (error || !created) {
+      return {
+        id: "",
+        error: error?.message ?? "Failed to submit Initial Research Form.",
+      };
+    }
+
+    const createdRow = created as Protocol;
+    setProtocols((prev) => [createdRow, ...prev]);
+
+    if (user) {
+      await refreshData();
+    }
+    return { id: createdRow.id };
   };
 
   const submitReview = async (input: NewReviewInput) => {
@@ -393,6 +415,72 @@ export function EthicsProvider({ children }: { children: React.ReactNode }) {
     return {};
   };
 
+  const submitAdditionalForms = async (
+    protocolId: string,
+    forms: {
+      abstract: string;
+      study_population: string;
+      informed_consent_summary: string;
+      data_protection_plan: string;
+    }
+  ) => {
+    const actorName = userProfile?.full_name ?? "Researcher / User";
+
+    if (!configured) {
+      const now = new Date().toISOString();
+      setProtocols((prev) =>
+        prev.map((p) =>
+          p.id === protocolId
+            ? { ...p, ...forms, status: "under_review", updated_at: now }
+            : p
+        )
+      );
+      const newLog: AuditLog = {
+        id: `log-${Date.now()}`,
+        protocol_id: protocolId,
+        actor_id: userProfile?.id ?? null,
+        actor_name: actorName,
+        action: "Additional Required Forms Submitted",
+        details: "Researcher submitted full protocol documents for IRB review.",
+        created_at: now,
+      };
+      setAuditLogs((prev) => [newLog, ...prev]);
+      return {};
+    }
+
+    const supabase = createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      return { error: "Please sign in to submit additional forms." };
+    }
+
+    const { error } = await supabase
+      .from("protocols")
+      .update({
+        ...forms,
+        status: "under_review",
+      })
+      .eq("id", protocolId);
+
+    if (error) {
+      return { error: error.message };
+    }
+
+    await supabase.from("audit_logs").insert({
+      protocol_id: protocolId,
+      actor_id: user.id,
+      actor_name: actorName,
+      action: "Additional Required Forms Submitted",
+      details: "Researcher submitted full protocol documents for IRB review.",
+    });
+
+    await refreshData();
+    return {};
+  };
+
   const signOut = async () => {
     if (!configured) return;
     const supabase = createClient();
@@ -416,6 +504,7 @@ export function EthicsProvider({ children }: { children: React.ReactNode }) {
         submitProtocol,
         submitReview,
         updateProtocolStatus,
+        submitAdditionalForms,
         signOut,
       }}
     >
