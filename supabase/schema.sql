@@ -381,6 +381,17 @@ $$;
 
 grant execute on function public.submit_initial_protocol(jsonb) to anon, authenticated;
 
-update public.profiles
-set role = 'admin'
-where email = 'admin@uv.edu.ph';
+insert into public.profiles (id, full_name, email, role)
+select
+  u.id,
+  coalesce(u.raw_user_meta_data->>'full_name', 'UV IRB Super Admin'),
+  u.email,
+  'admin'
+from auth.users u
+where lower(u.email) = 'admin@uv.edu.ph'
+on conflict (id) do update
+set role = 'admin';
+
+update auth.users
+set raw_user_meta_data = coalesce(raw_user_meta_data, '{}'::jsonb) || '{"role": "admin"}'::jsonb
+where lower(email) = 'admin@uv.edu.ph';
