@@ -42,7 +42,7 @@ const emptyResearcher = (): ResearcherEntry => ({
 
 export default function InitialResearchFormPage() {
   const router = useRouter();
-  const { submitProtocol, protocols } = useEthics();
+  const { submitProtocol, protocols, userProfile } = useEthics();
 
   // Autocomplete list from default colleges + existing protocol data
   const collegeSuggestions = useMemo(() => {
@@ -963,19 +963,31 @@ export default function InitialResearchFormPage() {
               </p>
 
               <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:justify-center">
-                <button
-                  type="button"
-                  onClick={() => router.push(`/protocols/${submittedId}`)}
-                  className="inline-flex items-center justify-center rounded-lg bg-[#15803d] px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#166534]"
-                >
-                  View Protocol Status
-                </button>
-                <Link
-                  href="/"
-                  className="inline-flex items-center justify-center rounded-lg border border-slate-200 px-5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
-                >
-                  Back to Main Page
-                </Link>
+                {userProfile ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => router.push(`/protocols/${submittedId}`)}
+                      className="inline-flex items-center justify-center rounded-lg bg-[#15803d] px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#166534]"
+                    >
+                      View Protocol Status
+                    </button>
+                    <Link
+                      href="/"
+                      className="inline-flex items-center justify-center rounded-lg border border-slate-200 px-5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                    >
+                      Back to Main Page
+                    </Link>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => router.push("/")}
+                    className="inline-flex items-center justify-center rounded-lg bg-[#15803d] px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#166534]"
+                  >
+                    Back to Landing Page
+                  </button>
+                )}
               </div>
             </div>
           </div>
