@@ -99,6 +99,11 @@ interface EthicsContextValue {
     userId: string,
     role: UserRole
   ) => Promise<{ error?: string }>;
+  updateOwnProfile: (updates: {
+    full_name: string;
+    department: string;
+    institution: string;
+  }) => Promise<{ error?: string }>;
   deleteProtocol: (protocolId: string) => Promise<{ error?: string }>;
   signOut: () => Promise<void>;
 }
@@ -195,6 +200,22 @@ export function EthicsProvider({ children }: { children: React.ReactNode }) {
 
         if (profile) {
           setUserProfile(profile as Profile);
+        } else {
+          const fallbackProfile: Profile = {
+            id: user.id,
+            full_name:
+              (user.user_metadata?.full_name as string) ||
+              user.email?.split("@")[0] ||
+              "Portal User",
+            email: user.email ?? "",
+            institution:
+              "University of the Visayas Institutional Review Board",
+            department: "General Research",
+            role:
+              (user.user_metadata?.role as UserRole) || "researcher",
+            created_at: user.created_at ?? new Date().toISOString(),
+          };
+          setUserProfile(fallbackProfile);
         }
       } else {
         setUserProfile(null);
@@ -233,6 +254,19 @@ export function EthicsProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     refreshData();
   }, [refreshData]);
+
+  useEffect(() => {
+    if (!configured) return;
+    const supabase = createClient();
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(() => {
+      refreshData();
+    });
+    return () => {
+      subscription.unsubscribe();
+    };
+  }, [configured, refreshData]);
 
   useEffect(() => {
     if (!configured) {
@@ -560,12 +594,50 @@ export function EthicsProvider({ children }: { children: React.ReactNode }) {
     return {};
   };
 
+  const updateOwnProfile = async (updates: {
+    full_name: string;
+    department: string;
+    institution: string;
+  }) => {
+    if (!configured) {
+      setUserProfile((prev) => (prev ? { ...prev, ...updates } : prev));
+      return {};
+    }
+
+    const supabase = createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      return { error: "Please sign in to update your profile." };
+    }
+
+    const { error } = await supabase
+      .from("profiles")
+      .upsert({
+        id: user.id,
+        email: user.email ?? userProfile?.email ?? "",
+        role: userProfile?.role ?? "researcher",
+        ...updates,
+      });
+
+    if (error) {
+      return { error: error.message };
+    }
+
+    await refreshData();
+    return {};
+  };
+
   const signOut = async () => {
     if (!configured) return;
     const supabase = createClient();
     await supabase.auth.signOut();
     setUserProfile(null);
-    await refreshData();
+    if (typeof window !== "undefined") {
+      window.location.href = "/login";
+    }
   };
 
   return (
@@ -586,6 +658,7 @@ export function EthicsProvider({ children }: { children: React.ReactNode }) {
         updateProtocolStatus,
         submitAdditionalForms,
         updateUserRole,
+        updateOwnProfile,
         deleteProtocol,
         signOut,
       }}

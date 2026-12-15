@@ -192,9 +192,26 @@ export function Sidebar() {
             </Link>
           )}
 
-          <div className="flex items-center gap-3 rounded-lg px-3.5 py-2 text-sm font-medium text-slate-200">
+          <Link
+            href="/profile"
+            onClick={() => setMobileOpen(false)}
+            className="flex items-center gap-3 rounded-lg px-3.5 py-2 text-sm font-medium text-slate-200 transition hover:bg-white/10 hover:text-white"
+          >
             <User className="h-4 w-4 shrink-0 text-slate-300" />
-            {!isConfigured ? (
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-semibold text-white">
+                {userProfile ? userProfile.full_name : "Guest"}
+              </p>
+              <p className="truncate text-[11px] text-slate-300">
+                {userProfile
+                  ? `${ROLE_LABELS[userProfile.role]} · Profile`
+                  : "Not signed in"}
+              </p>
+            </div>
+          </Link>
+
+          {!isConfigured && (
+            <div className="px-3.5 py-1">
               <select
                 value={demoRole}
                 onChange={(e) => setDemoRole(e.target.value as UserRole)}
@@ -220,17 +237,8 @@ export function Sidebar() {
                   Role: Administrator
                 </option>
               </select>
-            ) : (
-              <div className="min-w-0">
-                <p className="truncate text-xs font-semibold text-white">
-                  {userProfile ? userProfile.full_name : "Guest"}
-                </p>
-                <p className="truncate text-[11px] text-slate-300">
-                  {userProfile ? ROLE_LABELS[userProfile.role] : "Not signed in"}
-                </p>
-              </div>
-            )}
-          </div>
+            </div>
+          )}
         </div>
 
         {isConfigured && userProfile ? (
@@ -239,7 +247,7 @@ export function Sidebar() {
             className="flex w-full items-center justify-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-[#111827] shadow-sm transition hover:bg-slate-100"
           >
             <LogOut className="h-4 w-4" />
-            Logout
+            Sign Out
           </button>
         ) : (
           <Link
@@ -247,17 +255,8 @@ export function Sidebar() {
             onClick={() => setMobileOpen(false)}
             className="flex w-full items-center justify-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-[#111827] shadow-sm transition hover:bg-slate-100"
           >
-            {isConfigured ? (
-              <>
-                <LogIn className="h-4 w-4" />
-                Sign In
-              </>
-            ) : (
-              <>
-                <LogOut className="h-4 w-4" />
-                Portal Login
-              </>
-            )}
+            <LogIn className="h-4 w-4" />
+            Sign In
           </Link>
         )}
       </div>
