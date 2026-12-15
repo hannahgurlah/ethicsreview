@@ -300,6 +300,26 @@ export function EthicsProvider({ children }: { children: React.ReactNode }) {
     const createdRow = created as Protocol;
     setProtocols((prev) => [createdRow, ...prev]);
 
+    // Send email notification with password-creation link to primary researcher
+    if (!user && input.pi_email) {
+      const origin =
+        typeof window !== "undefined" ? window.location.origin : "";
+      const { error: otpErr } = await supabase.auth.signInWithOtp({
+        email: input.pi_email,
+        options: {
+          shouldCreateUser: true,
+          emailRedirectTo: `${origin}/create-password?protocol=${createdRow.id}`,
+          data: {
+            full_name: input.pi_name,
+            role: "researcher",
+          },
+        },
+      });
+      if (otpErr) {
+        console.warn("Email notification / OTP warning:", otpErr.message);
+      }
+    }
+
     if (user) {
       await refreshData();
     }

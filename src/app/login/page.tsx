@@ -57,19 +57,33 @@ export default function LoginPage() {
     setError("");
 
     const supabase = createClient();
-    const { error: signInError } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
+    const { data: authData, error: signInError } =
+      await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
 
-    setLoading(false);
     if (signInError) {
+      setLoading(false);
       setError(signInError.message);
       return;
     }
 
+    let destination = "/dashboard";
+    if (authData.user) {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", authData.user.id)
+        .single();
+      if (profile?.role === "researcher") {
+        destination = "/researcher";
+      }
+    }
+
+    setLoading(false);
     await refreshData();
-    router.push("/dashboard");
+    router.push(destination);
   };
 
   return (

@@ -370,3 +370,7 @@ end;
 $$;
 
 grant execute on function public.submit_initial_protocol(jsonb) to anon, authenticated;
+
+update public.profiles
+set role = 'admin'
+where email = 'admin@uv.edu.ph';

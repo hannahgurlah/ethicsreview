@@ -4,7 +4,6 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Home,
   LayoutGrid,
   FileText,
   FilePlus2,
@@ -16,7 +15,7 @@ import {
   LogIn,
   ChevronRight,
   ShieldCheck,
-  UserCog,
+  Users,
   Menu,
   X,
 } from "lucide-react";
@@ -32,59 +31,99 @@ export function Sidebar() {
     userProfile,
     demoRole,
     setDemoRole,
-    protocols,
     signOut,
   } = useEthics();
 
-  if (pathname === "/" || pathname === "/login" || pathname === "/submit") {
+  if (
+    pathname === "/" ||
+    pathname === "/login" ||
+    pathname === "/submit" ||
+    pathname === "/create-password"
+  ) {
     return null;
   }
 
-  const firstProtocolId = protocols[0]?.id ?? "proto-1";
+  const role = userProfile?.role ?? "researcher";
 
-  const mainNav = [
-    { href: "/", label: "Ethics Committee", icon: Home, hasArrow: false },
-    {
-      href: "/dashboard",
-      label: "Dashboard",
-      icon: LayoutGrid,
-      hasArrow: true,
-    },
-    {
-      href: "/dashboard#protocols-table",
-      label: "Protocol Listing",
-      icon: FileText,
-      hasArrow: true,
-    },
-    {
-      href: "/submit",
-      label: "Initial Research Form",
-      icon: FilePlus2,
-      hasArrow: true,
-    },
-    {
-      href: `/protocols/${firstProtocolId}`,
-      label: "Committee Review",
-      icon: ClipboardCheck,
-      hasArrow: true,
-    },
-    {
-      href: "/setup",
-      label: "Reports & Deploy",
-      icon: BarChart3,
-      hasArrow: true,
-    },
-    ...(userProfile?.role === "admin"
+  const mainNav =
+    role === "researcher"
       ? [
           {
-            href: "/admin",
-            label: "Admin Console",
-            icon: UserCog,
+            href: "/researcher",
+            label: "Submitted Initial Form",
+            icon: FilePlus2,
+            hasArrow: true,
+          },
+          {
+            href: "/researcher#forms-listing",
+            label: "Listing of all Forms",
+            icon: ClipboardCheck,
             hasArrow: true,
           },
         ]
-      : []),
-  ];
+      : role === "admin"
+      ? [
+          {
+            href: "/dashboard",
+            label: "Dashboard",
+            icon: LayoutGrid,
+            hasArrow: true,
+          },
+          {
+            href: "/dashboard#protocols-table",
+            label: "Researches Listing",
+            icon: FileText,
+            hasArrow: true,
+          },
+          {
+            href: "/admin#users",
+            label: "User Listing",
+            icon: Users,
+            hasArrow: true,
+          },
+          {
+            href: "/setup",
+            label: "Reports",
+            icon: BarChart3,
+            hasArrow: true,
+          },
+        ]
+      : role === "accounting"
+      ? [
+          {
+            href: "/dashboard",
+            label: "Dashboard",
+            icon: LayoutGrid,
+            hasArrow: true,
+          },
+          {
+            href: "/dashboard#protocols-table",
+            label: "Researches Listing",
+            icon: FileText,
+            hasArrow: true,
+          },
+        ]
+      : [
+          // Reviewer, Checker, IRB Chair
+          {
+            href: "/dashboard",
+            label: "Dashboard",
+            icon: LayoutGrid,
+            hasArrow: true,
+          },
+          {
+            href: "/dashboard#protocols-table",
+            label: "Researches Listing",
+            icon: FileText,
+            hasArrow: true,
+          },
+          {
+            href: "/setup",
+            label: "Reports",
+            icon: BarChart3,
+            hasArrow: true,
+          },
+        ];
 
   const sidebarContent = (
     <div className="flex h-full flex-col justify-between bg-[#111827] text-white">
@@ -100,10 +139,10 @@ export function Sidebar() {
           </div>
           <div className="leading-tight">
             <span className="block text-sm font-bold tracking-tight text-white">
-              Ethics Review &amp;
+              UV IRB Portal
             </span>
-            <span className="block text-sm font-bold tracking-tight text-white">
-              Compliance System
+            <span className="block text-[11px] text-slate-300">
+              {ROLE_LABELS[role]}
             </span>
           </div>
         </Link>
@@ -113,10 +152,7 @@ export function Sidebar() {
           {mainNav.map(({ href, label, icon: Icon, hasArrow }) => {
             const baseHref = href.split("#")[0];
             const isActive =
-              baseHref === "/"
-                ? pathname === "/"
-                : pathname === baseHref ||
-                  (baseHref !== "/dashboard" && pathname.startsWith(baseHref));
+              pathname === baseHref && !href.includes("#");
 
             return (
               <Link
@@ -124,7 +160,7 @@ export function Sidebar() {
                 href={href}
                 onClick={() => setMobileOpen(false)}
                 className={`group flex items-center justify-between rounded-lg px-3.5 py-2.5 text-sm font-medium transition ${
-                  isActive && href !== "/dashboard#protocols-table"
+                  isActive
                     ? "bg-white/10 text-white"
                     : "text-slate-200 hover:bg-white/10 hover:text-white"
                 }`}
@@ -145,14 +181,16 @@ export function Sidebar() {
       {/* Bottom Utility & Auth */}
       <div className="space-y-3 px-3 pb-4 pt-6">
         <div className="space-y-1">
-          <Link
-            href="/setup"
-            onClick={() => setMobileOpen(false)}
-            className="flex items-center gap-3 rounded-lg px-3.5 py-2 text-sm font-medium text-slate-200 transition hover:bg-white/10 hover:text-white"
-          >
-            <Settings className="h-4 w-4 text-slate-300" />
-            Settings
-          </Link>
+          {role === "admin" && (
+            <Link
+              href="/admin"
+              onClick={() => setMobileOpen(false)}
+              className="flex items-center gap-3 rounded-lg px-3.5 py-2 text-sm font-medium text-slate-200 transition hover:bg-white/10 hover:text-white"
+            >
+              <Settings className="h-4 w-4 text-slate-300" />
+              Admin Console
+            </Link>
+          )}
 
           <div className="flex items-center gap-3 rounded-lg px-3.5 py-2 text-sm font-medium text-slate-200">
             <User className="h-4 w-4 shrink-0 text-slate-300" />
@@ -234,7 +272,7 @@ export function Sidebar() {
           <div className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#111827]">
             <ShieldCheck className="h-4 w-4 text-[#15803d]" />
           </div>
-          <span className="text-sm font-bold">Ethics Review System</span>
+          <span className="text-sm font-bold">UV IRB Portal</span>
         </Link>
         <button
           onClick={() => setMobileOpen(!mobileOpen)}

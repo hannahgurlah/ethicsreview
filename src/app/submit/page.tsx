@@ -952,10 +952,14 @@ export default function InitialResearchFormPage() {
                 submitting the other forms needed.
               </p>
 
-              <p className="mt-3 text-center text-xs text-slate-600">
-                Once the Checker approves your initial submission for payment
-                and Accounting verifies your payment, you will be able to
-                continue submitting the remaining required forms.
+              <p className="mt-3 text-center text-xs leading-relaxed text-slate-600">
+                An email notification with a link to create your portal password
+                has been sent to{" "}
+                <strong className="text-slate-800">
+                  {researchers[0]?.email || "your email"}
+                </strong>
+                . Once your password is set, you can access your individual
+                Researcher page to track approval and submit the remaining forms.
               </p>
 
               <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:justify-center">
