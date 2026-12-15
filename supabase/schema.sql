@@ -269,12 +269,22 @@ create policy "Authenticated users can view audit logs for accessible protocols"
   on public.audit_logs for select
   to authenticated
   using (
-    public.current_user_role() in ('reviewer', 'chair', 'admin')
+    public.current_user_role() in ('checker', 'accounting', 'reviewer', 'chair', 'admin')
     or exists (
       select 1 from public.protocols p
       where p.id = protocol_id and p.principal_investigator_id = auth.uid()
     )
   );
+
+-- Backfill any existing auth.users missing from public.profiles
+insert into public.profiles (id, full_name, email, role)
+select
+  u.id,
+  coalesce(u.raw_user_meta_data->>'full_name', split_part(u.email, '@', 1)),
+  u.email,
+  coalesce(u.raw_user_meta_data->>'role', 'researcher')
+from auth.users u
+on conflict (id) do nothing;
 
 drop policy if exists "Authenticated users can insert audit logs" on public.audit_logs;
 create policy "Authenticated users can insert audit logs"
