@@ -16,6 +16,7 @@ import {
   LogIn,
   ChevronRight,
   ShieldCheck,
+  UserCog,
   Menu,
   X,
 } from "lucide-react";
@@ -73,6 +74,16 @@ export function Sidebar() {
       icon: BarChart3,
       hasArrow: true,
     },
+    ...(userProfile?.role === "admin"
+      ? [
+          {
+            href: "/admin",
+            label: "Admin Console",
+            icon: UserCog,
+            hasArrow: true,
+          },
+        ]
+      : []),
   ];
 
   const sidebarContent = (
@@ -166,6 +177,9 @@ export function Sidebar() {
                 </option>
                 <option value="chair" className="text-slate-900">
                   Role: IRB Chair
+                </option>
+                <option value="admin" className="text-slate-900">
+                  Role: Administrator
                 </option>
               </select>
             ) : (

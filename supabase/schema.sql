@@ -182,6 +182,12 @@ create policy "Users can update own profile"
   to authenticated
   using (id = auth.uid());
 
+drop policy if exists "Admins can update any profile" on public.profiles;
+create policy "Admins can update any profile"
+  on public.profiles for update
+  to authenticated
+  using (public.current_user_role() = 'admin');
+
 -- Protocols Policies
 drop policy if exists "Researchers view own protocols; reviewers/chairs/admins view all" on public.protocols;
 drop policy if exists "Researchers view own protocols; staff/reviewers view all" on public.protocols;
@@ -218,6 +224,12 @@ create policy "PIs can update draft/payment_verified/revision protocols; staff c
     )
     or public.current_user_role() in ('checker', 'accounting', 'chair', 'admin')
   );
+
+drop policy if exists "Admins can delete protocols" on public.protocols;
+create policy "Admins can delete protocols"
+  on public.protocols for delete
+  to authenticated
+  using (public.current_user_role() = 'admin');
 
 -- Protocol Assignments Policies
 drop policy if exists "Authenticated users can view assignments" on public.protocol_assignments;

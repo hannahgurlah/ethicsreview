@@ -73,6 +73,7 @@ interface EthicsContextValue {
   demoRole: UserRole;
   setDemoRole: (role: UserRole) => void;
   protocols: Protocol[];
+  profiles: Profile[];
   reviews: EthicsReview[];
   auditLogs: AuditLog[];
   refreshData: () => Promise<void>;
@@ -94,6 +95,11 @@ interface EthicsContextValue {
       data_protection_plan: string;
     }
   ) => Promise<{ error?: string }>;
+  updateUserRole: (
+    userId: string,
+    role: UserRole
+  ) => Promise<{ error?: string }>;
+  deleteProtocol: (protocolId: string) => Promise<{ error?: string }>;
   signOut: () => Promise<void>;
 }
 
@@ -156,6 +162,7 @@ export function EthicsProvider({ children }: { children: React.ReactNode }) {
   const [demoRole, setDemoRole] = useState<UserRole>("chair");
   const [userProfile, setUserProfile] = useState<Profile | null>(null);
   const [protocols, setProtocols] = useState<Protocol[]>([]);
+  const [profiles, setProfiles] = useState<Profile[]>([]);
   const [reviews, setReviews] = useState<EthicsReview[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
 
@@ -163,6 +170,9 @@ export function EthicsProvider({ children }: { children: React.ReactNode }) {
     setLoading(true);
     if (!configured) {
       setUserProfile(DEMO_PROFILES[demoRole]);
+      setProfiles((prev) =>
+        prev.length > 0 ? prev : Object.values(DEMO_PROFILES)
+      );
       setProtocols((prev) => (prev.length > 0 ? prev : INITIAL_DEMO_PROTOCOLS));
       setReviews((prev) => (prev.length > 0 ? prev : INITIAL_DEMO_REVIEWS));
       setAuditLogs((prev) => (prev.length > 0 ? prev : INITIAL_DEMO_AUDIT_LOGS));
@@ -190,9 +200,13 @@ export function EthicsProvider({ children }: { children: React.ReactNode }) {
         setUserProfile(null);
       }
 
-      const [protoRes, revRes, logRes] = await Promise.all([
+      const [protoRes, profRes, revRes, logRes] = await Promise.all([
         supabase
           .from("protocols")
+          .select("*")
+          .order("created_at", { ascending: false }),
+        supabase
+          .from("profiles")
           .select("*")
           .order("created_at", { ascending: false }),
         supabase
@@ -206,6 +220,7 @@ export function EthicsProvider({ children }: { children: React.ReactNode }) {
       ]);
 
       if (protoRes.data) setProtocols(protoRes.data as Protocol[]);
+      if (profRes.data) setProfiles(profRes.data as Profile[]);
       if (revRes.data) setReviews(revRes.data as EthicsReview[]);
       if (logRes.data) setAuditLogs(logRes.data as AuditLog[]);
     } catch (err) {
@@ -481,6 +496,50 @@ export function EthicsProvider({ children }: { children: React.ReactNode }) {
     return {};
   };
 
+  const updateUserRole = async (userId: string, role: UserRole) => {
+    if (!configured) {
+      setProfiles((prev) =>
+        prev.map((u) => (u.id === userId ? { ...u, role } : u))
+      );
+      return {};
+    }
+
+    const supabase = createClient();
+    const { error } = await supabase
+      .from("profiles")
+      .update({ role })
+      .eq("id", userId);
+
+    if (error) {
+      return { error: error.message };
+    }
+
+    await refreshData();
+    return {};
+  };
+
+  const deleteProtocol = async (protocolId: string) => {
+    if (!configured) {
+      setProtocols((prev) => prev.filter((p) => p.id !== protocolId));
+      setReviews((prev) => prev.filter((r) => r.protocol_id !== protocolId));
+      setAuditLogs((prev) => prev.filter((l) => l.protocol_id !== protocolId));
+      return {};
+    }
+
+    const supabase = createClient();
+    const { error } = await supabase
+      .from("protocols")
+      .delete()
+      .eq("id", protocolId);
+
+    if (error) {
+      return { error: error.message };
+    }
+
+    await refreshData();
+    return {};
+  };
+
   const signOut = async () => {
     if (!configured) return;
     const supabase = createClient();
@@ -498,6 +557,7 @@ export function EthicsProvider({ children }: { children: React.ReactNode }) {
         demoRole,
         setDemoRole,
         protocols,
+        profiles,
         reviews,
         auditLogs,
         refreshData,
@@ -505,6 +565,8 @@ export function EthicsProvider({ children }: { children: React.ReactNode }) {
         submitReview,
         updateProtocolStatus,
         submitAdditionalForms,
+        updateUserRole,
+        deleteProtocol,
         signOut,
       }}
     >
