@@ -1,11 +1,24 @@
+export function cleanEnvValue(value: string | undefined): string {
+  return (value ?? "").trim().replace(/^["']|["']$/g, "").trim();
+}
+
 export function isSupabaseConfigured(): boolean {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
-  return Boolean(
-    url &&
-      key &&
-      url.startsWith("http") &&
-      !url.includes("your-project-id") &&
-      !key.includes("your-supabase-anon-key")
-  );
+  const url = cleanEnvValue(process.env.NEXT_PUBLIC_SUPABASE_URL);
+  const key = cleanEnvValue(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+
+  if (
+    !url ||
+    !key ||
+    url.includes("your-project-id") ||
+    key.includes("your-supabase-anon-key")
+  ) {
+    return false;
+  }
+
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
+  }
 }
