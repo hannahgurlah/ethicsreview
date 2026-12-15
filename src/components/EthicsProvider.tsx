@@ -257,15 +257,26 @@ export function EthicsProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!configured) return;
-    const supabase = createClient();
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange(() => {
-      refreshData();
-    });
-    return () => {
-      subscription.unsubscribe();
-    };
+    try {
+      const supabase = createClient();
+      const {
+        data: { subscription },
+      } = supabase.auth.onAuthStateChange((event) => {
+        if (
+          event === "SIGNED_IN" ||
+          event === "SIGNED_OUT" ||
+          event === "USER_UPDATED" ||
+          event === "PASSWORD_RECOVERY"
+        ) {
+          refreshData();
+        }
+      });
+      return () => {
+        subscription.unsubscribe();
+      };
+    } catch (err) {
+      console.error("Auth listener setup error:", err);
+    }
   }, [configured, refreshData]);
 
   useEffect(() => {
